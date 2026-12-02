@@ -3,6 +3,7 @@ package com.avengers.cardgame.command;
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.FakeCardService;
 import com.avengers.cardgame.fakes.FakeMarketService;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
@@ -10,7 +11,6 @@ import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandRegistry;
 import com.avengers.cardgame.service.ResolvedCommand;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
@@ -73,7 +73,7 @@ class CommandRegistryFactoryTest {
 
         Optional<ResolvedCommand> resolved = registry.resolve("/daily");
         Assertions.assertTrue(resolved.isPresent());
-        resolved.get().command().handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        resolved.get().command().handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertTrue(userRepository.findByUserId(USER_ID).isPresent());
         Assertions.assertEquals(2, bot.count());
@@ -92,7 +92,7 @@ class CommandRegistryFactoryTest {
 
         Optional<ResolvedCommand> resolved = registry.resolve("/inventory");
         Assertions.assertTrue(resolved.isPresent());
-        resolved.get().command().handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        resolved.get().command().handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertTrue(userRepository.findByUserId(USER_ID).isPresent());
         Assertions.assertEquals(1, bot.count());

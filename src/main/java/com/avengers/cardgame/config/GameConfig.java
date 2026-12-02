@@ -15,8 +15,8 @@ import java.util.Objects;
  * @param currencyName            название игровой валюты
  * @param currencyEmoji           эмодзи игровой валюты
  * @param shardsEmoji             эмодзи игровых кусочков
- * @param rarityConfigs           экономические параметры редкостей
- * @param marketCommissionPercent комиссия рынка в процентах
+ * @param rarityConfigs     экономические параметры редкостей
+ * @param marketCommission  комиссия рынка
  */
 public record GameConfig(
         Duration dailyCooldown,
@@ -25,7 +25,7 @@ public record GameConfig(
         @NotNull String currencyEmoji,
         @NotNull String shardsEmoji,
         @NotNull Map<HeroRarity, RarityConfig> rarityConfigs,
-        int marketCommissionPercent
+        @NotNull MarketCommission marketCommission
 ) {
 
     /**
@@ -37,10 +37,10 @@ public record GameConfig(
      * @param currencyEmoji           эмодзи валюты
      * @param shardsEmoji             эмодзи кусочков
      * @param rarityConfigs           экономические параметры редкостей
-     * @param marketCommissionPercent комиссия рынка в процентах
+     * @param marketCommission        комиссия рынка
      * @throws IllegalArgumentException если длительности отрицательные или нулевые,
      *                                  название или эмодзи пустые, не заданы параметры
-     *                                  какой-либо редкости либо комиссия вне диапазона 0..100
+     *                                  какой-либо редкости
      */
     public GameConfig {
         if (dailyCooldown == null || dailyCooldown.isNegative() || dailyCooldown.isZero()) {
@@ -67,9 +67,7 @@ public record GameConfig(
                 throw new IllegalArgumentException("Missing rarity config for " + rarity);
             }
         }
-        if (marketCommissionPercent < 0 || marketCommissionPercent > 100) {
-            throw new IllegalArgumentException("Market commission percent must be between 0 and 100");
-        }
+        Objects.requireNonNull(marketCommission, "Market commission must not be null");
     }
 
     /**

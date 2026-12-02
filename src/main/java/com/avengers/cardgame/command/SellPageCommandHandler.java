@@ -7,10 +7,8 @@ import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Обработчик команды /sell_page (переключение страницы коллекции для продажи).
@@ -33,12 +31,18 @@ public class SellPageCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        Optional<Integer> page = CommandArguments.parseNumber(context.argument());
-        if (page.isEmpty()) {
+        if (context.arguments().size() != 1) {
+            context.bot().sendMessage(sellRenderer.renderInvalidPage(), context.chatId());
+            return;
+        }
+        int page;
+        try {
+            page = Integer.parseInt(context.arguments().getFirst());
+        } catch (NumberFormatException exception) {
             context.bot().sendMessage(sellRenderer.renderInvalidPage(), context.chatId());
             return;
         }
         List<InventoryItem> items = inventoryLoader.loadAndSortItems(context.userId());
-        context.bot().sendMessage(sellRenderer.renderSelection(items, page.get()), context.chatId());
+        context.bot().sendMessage(sellRenderer.renderSelection(items, page), context.chatId());
     }
 }

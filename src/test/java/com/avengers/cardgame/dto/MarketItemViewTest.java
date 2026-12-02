@@ -1,5 +1,8 @@
-package com.avengers.cardgame.model;
+package com.avengers.cardgame.dto;
 
+import com.avengers.cardgame.model.Hero;
+import com.avengers.cardgame.model.HeroRarity;
+import com.avengers.cardgame.model.MarketListing;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -7,9 +10,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 
 /**
- * Тесты для {@link MarketItem}.
+ * Тесты для {@link MarketItemView}.
  */
-class MarketItemTest {
+class MarketItemViewTest {
 
     /** Лот для тестов. */
     private static final MarketListing LISTING =
@@ -24,7 +27,7 @@ class MarketItemTest {
     @Test
     @DisplayName("Создаёт элемент рынка с валидными данными")
     void createsValidItem() {
-        MarketItem item = new MarketItem(LISTING, HERO, "Tony");
+        MarketItemView item = new MarketItemView(LISTING, HERO, "Tony");
 
         Assertions.assertEquals(LISTING, item.listing());
         Assertions.assertEquals(HERO, item.hero());
@@ -39,7 +42,7 @@ class MarketItemTest {
     @DisplayName("Бросает исключение при отсутствии лота")
     void throwsOnNullListing() {
         Assertions.assertThrows(NullPointerException.class,
-                () -> new MarketItem(null, HERO, "Tony"));
+                () -> new MarketItemView(null, HERO, "Tony"));
     }
 
     /**
@@ -50,7 +53,7 @@ class MarketItemTest {
     @DisplayName("Бросает исключение при отсутствии героя")
     void throwsOnNullHero() {
         Assertions.assertThrows(NullPointerException.class,
-                () -> new MarketItem(LISTING, null, "Tony"));
+                () -> new MarketItemView(LISTING, null, "Tony"));
     }
 
     /**
@@ -61,7 +64,7 @@ class MarketItemTest {
     @DisplayName("Бросает исключение при отсутствии имени продавца")
     void throwsOnNullSellerName() {
         Assertions.assertThrows(NullPointerException.class,
-                () -> new MarketItem(LISTING, HERO, null));
+                () -> new MarketItemView(LISTING, HERO, null));
     }
 
     /**
@@ -71,6 +74,6 @@ class MarketItemTest {
     @DisplayName("Бросает исключение при пустом имени продавца")
     void throwsOnBlankSellerName() {
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new MarketItem(LISTING, HERO, "  "));
+                () -> new MarketItemView(LISTING, HERO, "  "));
     }
 }

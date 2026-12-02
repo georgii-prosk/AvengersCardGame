@@ -5,6 +5,7 @@ import com.avengers.cardgame.service.CommandRegistry;
 import com.avengers.cardgame.service.ResolvedCommand;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +35,10 @@ public class CommandRegistryImpl implements CommandRegistry {
         if (command == null) {
             return Optional.empty();
         }
-        String argument = (spaceIndex == -1) ? "" : trimmed.substring(spaceIndex + 1).trim();
-        return Optional.of(new ResolvedCommand(command, argument));
+        String tail = (spaceIndex == -1) ? "" : trimmed.substring(spaceIndex + 1).trim();
+        List<String> arguments = tail.isEmpty()
+                ? List.of()
+                : List.of(tail.split("\\s+"));
+        return Optional.of(new ResolvedCommand(command, arguments));
     }
 }

@@ -1,4 +1,4 @@
-ALTER TABLE users ADD COLUMN shards INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS shards INTEGER NOT NULL DEFAULT 0;
 
 ALTER TABLE users ADD CONSTRAINT users_balance_non_negative CHECK (balance >= 0);
 ALTER TABLE users ADD CONSTRAINT users_shards_non_negative CHECK (shards >= 0);

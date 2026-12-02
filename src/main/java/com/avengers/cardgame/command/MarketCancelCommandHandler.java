@@ -9,9 +9,6 @@ import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.MarketService;
-import com.avengers.cardgame.service.command.CommandArguments;
-
-import java.util.Optional;
 
 /**
  * Обработчик команды /market_cancel (снятие лота с продажи).
@@ -38,14 +35,20 @@ public class MarketCancelCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) throws AppException {
-        Optional<Long> listingId = CommandArguments.parseId(context.argument());
-        if (listingId.isEmpty()) {
+        if (context.arguments().size() != 1) {
+            context.bot().sendMessage(marketRenderer.renderInvalidListingId(), context.chatId());
+            return;
+        }
+        long listingId;
+        try {
+            listingId = Long.parseLong(context.arguments().getFirst());
+        } catch (NumberFormatException exception) {
             context.bot().sendMessage(marketRenderer.renderInvalidListingId(), context.chatId());
             return;
         }
 
         try {
-            MarketListing listing = marketService.cancelListing(context.userId(), listingId.get());
+            MarketListing listing = marketService.cancelListing(context.userId(), listingId);
             Hero hero = heroRepository.findById(listing.heroId()).orElse(null);
             context.bot().sendMessage(marketRenderer.renderListingCancelled(listing, hero), context.chatId());
         } catch (ListingUnavailableException exception) {

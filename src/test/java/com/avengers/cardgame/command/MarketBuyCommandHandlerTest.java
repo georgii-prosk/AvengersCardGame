@@ -3,11 +3,12 @@ package com.avengers.cardgame.command;
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.FakeMarketService;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.service.CommandContext;
 import org.junit.jupiter.api.Assertions;
@@ -65,7 +66,7 @@ class MarketBuyCommandHandlerTest {
      * @return контекст
      */
     private CommandContext context(String argument) {
-        return new CommandContext(BUYER_ID, CHAT_ID, "Tony", argument, bot);
+        return TestCommandContext.of(BUYER_ID, CHAT_ID, "Tony", argument, bot);
     }
 
     /**
@@ -74,9 +75,9 @@ class MarketBuyCommandHandlerTest {
      * @param sellerId идентификатор продавца
      * @return объявление
      */
-    private MarketItem item(long sellerId) {
+    private MarketItemView item(long sellerId) {
         MarketListing listing = new MarketListing(7L, sellerId, COMMON_HERO.id(), 100, CREATED_AT);
-        return new MarketItem(listing, COMMON_HERO, "Seller");
+        return new MarketItemView(listing, COMMON_HERO, "Seller");
     }
 
     /**

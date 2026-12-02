@@ -5,7 +5,7 @@ import com.avengers.cardgame.messaging.Button;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,10 +46,10 @@ class MarketRendererTest {
      * @param price  цена
      * @return объявление рынка
      */
-    private MarketItem item(long id, HeroRarity rarity, int price) {
+    private MarketItemView item(long id, HeroRarity rarity, int price) {
         Hero hero = new Hero(id + 100, "Hero" + id, rarity, 10, 5, 20, "desc");
         MarketListing listing = new MarketListing(id, 2L, hero.id(), price, CREATED_AT);
-        return new MarketItem(listing, hero, "Seller");
+        return new MarketItemView(listing, hero, "Seller");
     }
 
     /**
@@ -57,8 +57,8 @@ class MarketRendererTest {
      *
      * @return список объявлений
      */
-    private List<MarketItem> items() {
-        List<MarketItem> result = new ArrayList<>();
+    private List<MarketItemView> items() {
+        List<MarketItemView> result = new ArrayList<>();
         for (long id = 1; id <= 7; id++) {
             result.add(item(id, HeroRarity.COMMON, 100));
         }

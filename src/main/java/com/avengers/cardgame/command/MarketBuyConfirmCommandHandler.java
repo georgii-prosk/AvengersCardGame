@@ -15,12 +15,9 @@ import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.MarketService;
 import com.avengers.cardgame.service.UserService;
-import com.avengers.cardgame.service.command.CommandArguments;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.Optional;
 
 /**
  * Обработчик команды /market_buy_confirm (выполнение покупки и уведомление продавца).
@@ -61,12 +58,17 @@ public class MarketBuyConfirmCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) throws AppException {
-        Optional<Long> parsedListingId = CommandArguments.parseId(context.argument());
-        if (parsedListingId.isEmpty()) {
+        if (context.arguments().size() != 1) {
             context.bot().sendMessage(marketRenderer.renderInvalidListingId(), context.chatId());
             return;
         }
-        long listingId = parsedListingId.get();
+        long listingId;
+        try {
+            listingId = Long.parseLong(context.arguments().getFirst());
+        } catch (NumberFormatException exception) {
+            context.bot().sendMessage(marketRenderer.renderInvalidListingId(), context.chatId());
+            return;
+        }
 
         try {
             PurchaseResult result = marketService.buy(context.userId(), listingId);
@@ -100,7 +102,7 @@ public class MarketBuyConfirmCommandHandler implements CommandHandler {
      */
     private void notifySeller(CommandContext context, long listingId, PurchaseResult result,
                               @Nullable Hero hero, User buyer) {
-        int commissionPercent = gameConfig.marketCommissionPercent();
+        int commissionPercent = gameConfig.marketCommission().percent();
         int sellerAmount = result.price() - result.price() * commissionPercent / 100;
         Message notification = marketRenderer.renderSellerNotification(listingId, result, hero, sellerAmount,
                 buyer.playerName().value(), gameConfig.currencyEmoji());

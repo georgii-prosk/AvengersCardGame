@@ -1,7 +1,7 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
-import com.avengers.cardgame.service.CommandContext;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +27,7 @@ class HelpCommandHandlerTest {
     @Test
     @DisplayName("Отправляет полный текст справки")
     void sendsFullHelpText() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         String expected = """
                 /start - запуск бота.
@@ -49,7 +49,7 @@ class HelpCommandHandlerTest {
     @Test
     @DisplayName("Отправляет ровно одно сообщение")
     void sendsExactlyOneMessage() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertEquals(1, bot.count());
     }

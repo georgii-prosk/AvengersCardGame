@@ -36,11 +36,15 @@ public class CraftMakeCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) throws AppException {
+        if (context.arguments().size() != 1) {
+            log.error("Unknown craft rarity arguments: {}", context.arguments());
+            return;
+        }
         HeroRarity rarity;
         try {
-            rarity = HeroRarity.valueOf(context.argument().trim().toUpperCase(Locale.ROOT));
+            rarity = HeroRarity.valueOf(context.arguments().getFirst().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            log.error("Unknown craft rarity argument: {}", context.argument(), exception);
+            log.error("Unknown craft rarity argument: {}", context.arguments(), exception);
             return;
         }
 

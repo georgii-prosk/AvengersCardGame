@@ -5,7 +5,7 @@ import com.avengers.cardgame.messaging.Button;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.service.command.CommandNames;
 import org.jetbrains.annotations.NotNull;
@@ -86,7 +86,7 @@ public class MarketRenderer {
      * @param filterCode    код текущего фильтра редкости или {@link #ALL_FILTER}
      * @return сообщение с текстом и кнопками
      */
-    public Message renderMarket(@NotNull List<MarketItem> items, int page,
+    public Message renderMarket(@NotNull List<MarketItemView> items, int page,
                                 @NotNull String currencyEmoji, @NotNull String filterCode) {
         if (items.isEmpty()) {
             return new Message(EMPTY_MARKET_MESSAGE);
@@ -95,13 +95,13 @@ public class MarketRenderer {
         int totalPages = (items.size() + PAGE_SIZE - 1) / PAGE_SIZE;
         int currentPage = Math.clamp(page, 1, totalPages);
         int from = (currentPage - 1) * PAGE_SIZE;
-        List<MarketItem> pageItems = items.subList(from, Math.min(from + PAGE_SIZE, items.size()));
+        List<MarketItemView> pageItems = items.subList(from, Math.min(from + PAGE_SIZE, items.size()));
 
         StringBuilder text = new StringBuilder(MARKET_HEADER_TEMPLATE.formatted(currentPage, totalPages));
         List<List<Button>> rows = new ArrayList<>();
         List<Button> buyButtons = new ArrayList<>();
 
-        for (MarketItem item : pageItems) {
+        for (MarketItemView item : pageItems) {
             var listing = item.listing();
             var hero = item.hero();
             text.append('\n').append(LISTING_TEMPLATE.formatted(
@@ -138,7 +138,7 @@ public class MarketRenderer {
      * @param currencyEmoji эмодзи игровой валюты
      * @return сообщение с текстом и кнопками
      */
-    public Message renderUserListings(@NotNull List<MarketItem> items, @NotNull String currencyEmoji) {
+    public Message renderUserListings(@NotNull List<MarketItemView> items, @NotNull String currencyEmoji) {
         if (items.isEmpty()) {
             return new Message(EMPTY_USER_LISTINGS_MESSAGE,
                     List.of(List.of(new Button(BACK_TO_MARKET_BUTTON, CommandNames.MARKET))));
@@ -147,7 +147,7 @@ public class MarketRenderer {
         StringBuilder text = new StringBuilder("📋 Твои лоты:");
         List<List<Button>> rows = new ArrayList<>();
 
-        for (MarketItem item : items) {
+        for (MarketItemView item : items) {
             var listing = item.listing();
             Hero hero = item.hero();
             text.append("\n\n").append(USER_LISTING_TEMPLATE.formatted(
@@ -168,7 +168,7 @@ public class MarketRenderer {
      * @param currencyEmoji эмодзи игровой валюты
      * @return сообщение с кнопками подтверждения и отмены
      */
-    public Message renderBuyConfirmation(@NotNull MarketItem item, @NotNull String currencyEmoji) {
+    public Message renderBuyConfirmation(@NotNull MarketItemView item, @NotNull String currencyEmoji) {
         Hero hero = item.hero();
         String text = "Купить %s %s [%s] за %d %s?".formatted(
                 heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),

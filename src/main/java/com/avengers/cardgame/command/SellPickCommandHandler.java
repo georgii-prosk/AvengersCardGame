@@ -8,9 +8,6 @@ import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
-import com.avengers.cardgame.service.command.CommandArguments;
-
-import java.util.Optional;
 
 /**
  * Обработчик команды /sell_pick (выбор карточки и вариантов цены).
@@ -43,12 +40,17 @@ public class SellPickCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        Optional<Long> parsedHeroId = CommandArguments.parseId(context.argument());
-        if (parsedHeroId.isEmpty()) {
+        if (context.arguments().size() != 1) {
             context.bot().sendMessage(sellRenderer.renderInvalidHeroId(), context.chatId());
             return;
         }
-        long heroId = parsedHeroId.get();
+        long heroId;
+        try {
+            heroId = Long.parseLong(context.arguments().getFirst());
+        } catch (NumberFormatException exception) {
+            context.bot().sendMessage(sellRenderer.renderInvalidHeroId(), context.chatId());
+            return;
+        }
         Hero hero = heroRepository.findById(heroId).orElse(null);
         if (hero == null) {
             context.bot().sendMessage(sellRenderer.renderUnknownHero(), context.chatId());

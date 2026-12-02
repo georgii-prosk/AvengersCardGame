@@ -36,9 +36,13 @@ public class ViewCardCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
+        if (context.arguments().size() != 1) {
+            context.bot().sendMessage(new Message("Некорректный идентификатор карточки."), context.chatId());
+            return;
+        }
         long heroId;
         try {
-            heroId = Long.parseLong(context.argument());
+            heroId = Long.parseLong(context.arguments().getFirst());
         } catch (NumberFormatException exception) {
             context.bot().sendMessage(new Message("Некорректный идентификатор карточки."), context.chatId());
             return;
