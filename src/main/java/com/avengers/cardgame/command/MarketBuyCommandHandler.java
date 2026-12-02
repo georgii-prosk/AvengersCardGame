@@ -1,12 +1,10 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.exception.ListingUnavailableException;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.presentation.MarketRenderer;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.MarketService;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.Optional;
 
@@ -35,23 +33,30 @@ public class MarketBuyCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        Optional<Long> listingId = CommandArguments.parseId(context.argument());
-        if (listingId.isEmpty()) {
+        if (context.arguments().size() != 1) {
+            context.bot().sendMessage(marketRenderer.renderInvalidListingId(), context.chatId());
+            return;
+        }
+        long listingId;
+        try {
+            listingId = Long.parseLong(context.arguments().getFirst());
+        } catch (NumberFormatException exception) {
             context.bot().sendMessage(marketRenderer.renderInvalidListingId(), context.chatId());
             return;
         }
 
-        try {
-            MarketItem item = marketService.getListing(listingId.get());
-            if (item.listing().sellerId() == context.userId()) {
-                context.bot().sendMessage(marketRenderer.renderOwnListing(), context.chatId());
-                return;
-            }
-            context.bot().sendMessage(
-                    marketRenderer.renderBuyConfirmation(item, currencyEmoji),
-                    context.chatId());
-        } catch (ListingUnavailableException exception) {
+        Optional<MarketItemView> listing = marketService.getListing(listingId);
+        if (listing.isEmpty()) {
             context.bot().sendMessage(marketRenderer.renderListingUnavailable(), context.chatId());
+            return;
         }
+        MarketItemView item = listing.get();
+        if (item.listing().sellerId() == context.userId()) {
+            context.bot().sendMessage(marketRenderer.renderOwnListing(), context.chatId());
+            return;
+        }
+        context.bot().sendMessage(
+                marketRenderer.renderBuyConfirmation(item, currencyEmoji),
+                context.chatId());
     }
 }

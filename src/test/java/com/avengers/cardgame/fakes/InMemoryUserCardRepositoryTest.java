@@ -4,6 +4,7 @@ import com.avengers.cardgame.exception.InsufficientShardsException;
 import com.avengers.cardgame.exception.NotEnoughCardsException;
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.model.UserCard;
 import org.junit.jupiter.api.Assertions;
@@ -50,7 +51,7 @@ class InMemoryUserCardRepositoryTest {
      * @throws Exception при ошибке сохранения
      */
     private void registerUser(int shards) throws Exception {
-        userRepository.save(User.of(USER_ID, PlayerName.of("Tony"), null,
+        userRepository.save(TestUser.of(USER_ID, PlayerName.of("Tony"), null,
                 0, shards, 0, CREATED_AT, CREATED_AT));
     }
 

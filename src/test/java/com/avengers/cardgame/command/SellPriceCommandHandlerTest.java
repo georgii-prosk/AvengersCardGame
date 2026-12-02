@@ -3,6 +3,7 @@ package com.avengers.cardgame.command;
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
@@ -45,7 +46,7 @@ class SellPriceCommandHandlerTest {
         heroRepository.save(COMMON_HERO);
         bot = new FakeBot();
         handler = new SellPriceCommandHandler(heroRepository, GAME_CONFIG.currencyEmoji(),
-                GAME_CONFIG.marketCommissionPercent(), GAME_CONFIG.rarityConfigs());
+                GAME_CONFIG.marketCommission().percent(), GAME_CONFIG.rarityConfigs());
     }
 
     /**
@@ -55,7 +56,7 @@ class SellPriceCommandHandlerTest {
      * @return контекст
      */
     private CommandContext context(String argument) {
-        return new CommandContext(USER_ID, CHAT_ID, "Tony", argument, bot);
+        return TestCommandContext.of(USER_ID, CHAT_ID, "Tony", argument, bot);
     }
 
     /**

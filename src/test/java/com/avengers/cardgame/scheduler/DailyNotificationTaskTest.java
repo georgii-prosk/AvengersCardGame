@@ -6,6 +6,7 @@ import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.FakeBot;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class DailyNotificationTaskTest {
     }
 
     private void saveUser(LocalDateTime lastDailyAt, LocalDateTime notifiedAt) throws Exception {
-        userRepository.save(User.of(1L, PlayerName.of("Hero"), null, 0, 0,
+        userRepository.save(TestUser.of(1L, PlayerName.of("Hero"), null, 0, 0,
                 LocalDateTime.now(), LocalDateTime.now(), lastDailyAt, notifiedAt));
     }
 

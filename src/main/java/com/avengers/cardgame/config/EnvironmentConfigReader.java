@@ -157,13 +157,31 @@ public class EnvironmentConfigReader implements ConfigProvider {
                     readNonBlank(CURRENCY_EMOJI, DEFAULT_CURRENCY_EMOJI),
                     readNonBlank(SHARDS_EMOJI, DEFAULT_SHARDS_EMOJI),
                     rarityConfigs,
-                    readInt(MARKET_COMMISSION_PERCENT, DEFAULT_MARKET_COMMISSION_PERCENT),
+                    readMarketCommission(),
                     readBattleConfig(),
                     readPromoConfig());
         } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException("GAME_CONFIG", exception.getMessage(), exception);
         }
         return new AppConfig(require(BOT_TOKEN), database, game, readAdminIds());
+    }
+
+    /**
+     * Читает комиссию рынка.
+     * <p>
+     * Диапазон допустимых значений проверяет конструктор {@link MarketCommission}.
+     *
+     * @return комиссия рынка
+     * @throws ConfigurationException если значение некорректно
+     */
+    private MarketCommission readMarketCommission() throws ConfigurationException {
+        int percent = readInt(MARKET_COMMISSION_PERCENT, DEFAULT_MARKET_COMMISSION_PERCENT);
+        try {
+            return new MarketCommission(percent);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidConfigurationException(MARKET_COMMISSION_PERCENT,
+                    exception.getMessage(), exception);
+        }
     }
 
     /**

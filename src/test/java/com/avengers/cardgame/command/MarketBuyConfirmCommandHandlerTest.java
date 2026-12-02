@@ -7,6 +7,7 @@ import com.avengers.cardgame.exception.InsufficientFundsException;
 import com.avengers.cardgame.exception.ListingUnavailableException;
 import com.avengers.cardgame.exception.OwnListingException;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.FakeMarketService;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
@@ -14,6 +15,7 @@ import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.UserService;
@@ -68,8 +70,8 @@ class MarketBuyConfirmCommandHandlerTest {
         marketService = new FakeMarketService();
         bot = new FakeBot();
         handler = new MarketBuyConfirmCommandHandler(marketService, heroRepository, userService,
-                GAME_CONFIG.currencyEmoji(), GAME_CONFIG.marketCommissionPercent());
-        userRepository.save(User.of(BUYER_ID, PlayerName.of("Tony"), null,
+                GAME_CONFIG.currencyEmoji(), GAME_CONFIG.marketCommission().percent());
+        userRepository.save(TestUser.of(BUYER_ID, PlayerName.of("Tony"), null,
                 50, 0, 0, CREATED_AT, CREATED_AT));
     }
 
@@ -80,7 +82,7 @@ class MarketBuyConfirmCommandHandlerTest {
      * @return контекст
      */
     private CommandContext context(String argument) {
-        return new CommandContext(BUYER_ID, CHAT_ID, "Tony", argument, bot);
+        return TestCommandContext.of(BUYER_ID, CHAT_ID, "Tony", argument, bot);
     }
 
     /**

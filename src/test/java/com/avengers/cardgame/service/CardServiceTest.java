@@ -13,6 +13,7 @@ import com.avengers.cardgame.fakes.ScriptedRandom;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.service.impl.CardServiceImpl;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
@@ -116,7 +117,7 @@ class CardServiceTest {
      * @throws Exception при ошибке сохранения
      */
     private void registerUser(int shards) throws Exception {
-        userRepository.save(User.of(USER_ID, PlayerName.of("Tony"), null,
+        userRepository.save(TestUser.of(USER_ID, PlayerName.of("Tony"), null,
                 0, shards, 0, LocalDateTime.now(), LocalDateTime.now(), null, null));
     }
 
@@ -127,7 +128,7 @@ class CardServiceTest {
      * @throws Exception при ошибке сохранения
      */
     private void registerDailyUser(LocalDateTime lastDailyAt) throws Exception {
-        userRepository.save(User.of(USER_ID, PlayerName.of("Tony"), null,
+        userRepository.save(TestUser.of(USER_ID, PlayerName.of("Tony"), null,
                 0, 0, LocalDateTime.now(), LocalDateTime.now(), lastDailyAt, null));
     }
 

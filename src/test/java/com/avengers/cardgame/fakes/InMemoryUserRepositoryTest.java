@@ -2,6 +2,7 @@ package com.avengers.cardgame.fakes;
 
 import com.avengers.cardgame.exception.UserAlreadyExistsException;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +40,7 @@ class InMemoryUserRepositoryTest {
      * @throws Exception если сохранение невозможно
      */
     private User saveUser(int balance, int shards) throws Exception {
-        User user = User.of(USER_ID, PlayerName.of("Tony"), null,
+        User user = TestUser.of(USER_ID, PlayerName.of("Tony"), null,
                 balance, shards, 0, CREATED_AT, CREATED_AT);
         repository.save(user);
         return user;

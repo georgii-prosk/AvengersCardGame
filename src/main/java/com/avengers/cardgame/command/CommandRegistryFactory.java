@@ -93,7 +93,7 @@ public class CommandRegistryFactory {
         registry.register(CommandNames.SELL_PICK, new SellPickCommandHandler(
                 userCardRepository, heroRepository, gameConfig.currencyEmoji(), gameConfig.rarityConfigs()));
         registry.register(CommandNames.SELL_PRICE, new SellPriceCommandHandler(
-                heroRepository, gameConfig.currencyEmoji(), gameConfig.marketCommissionPercent(),
+                heroRepository, gameConfig.currencyEmoji(), gameConfig.marketCommission().percent(),
                 gameConfig.rarityConfigs()));
         registry.register(CommandNames.SELL_CONFIRM, new SellConfirmCommandHandler(
                 marketService, heroRepository, gameConfig.currencyEmoji()));
@@ -108,7 +108,7 @@ public class CommandRegistryFactory {
                 marketService, gameConfig.currencyEmoji()));
         registry.register(CommandNames.MARKET_BUY_CONFIRM, new MarketBuyConfirmCommandHandler(
                 marketService, heroRepository, userService, gameConfig.currencyEmoji(),
-                gameConfig.marketCommissionPercent()));
+                gameConfig.marketCommission().percent()));
         registry.register(CommandNames.MARKET_MINE, new MarketMineCommandHandler(
                 marketService, gameConfig.currencyEmoji()));
         registry.register(CommandNames.MARKET_CANCEL, new MarketCancelCommandHandler(marketService, heroRepository));

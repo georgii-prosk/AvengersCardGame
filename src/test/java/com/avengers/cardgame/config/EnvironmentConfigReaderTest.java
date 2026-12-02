@@ -216,7 +216,7 @@ class EnvironmentConfigReaderTest {
     void usesDefaultEconomyParams() throws ConfigurationException {
         AppConfig config = readerWith(validEnv()).read();
 
-        Assertions.assertEquals(TestGameConfig.COMMISSION, config.game().marketCommissionPercent());
+        Assertions.assertEquals(TestGameConfig.COMMISSION, config.game().marketCommission().percent());
         Assertions.assertEquals(new TestGameConfig().defaultRarities(), config.game().rarityConfigs());
     }
 
@@ -228,7 +228,7 @@ class EnvironmentConfigReaderTest {
 
         AppConfig config = readerWith(env).read();
 
-        Assertions.assertEquals(10, config.game().marketCommissionPercent());
+        Assertions.assertEquals(10, config.game().marketCommission().percent());
     }
 
     @Test
@@ -239,7 +239,7 @@ class EnvironmentConfigReaderTest {
 
         AppConfig config = readerWith(env).read();
 
-        Assertions.assertEquals(0, config.game().marketCommissionPercent());
+        Assertions.assertEquals(0, config.game().marketCommission().percent());
     }
 
     @Test

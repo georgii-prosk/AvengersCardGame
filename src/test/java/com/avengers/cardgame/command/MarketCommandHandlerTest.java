@@ -3,6 +3,7 @@ package com.avengers.cardgame.command;
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.FakeMarketService;
 import com.avengers.cardgame.service.CommandContext;
 import org.junit.jupiter.api.Assertions;
@@ -45,7 +46,7 @@ class MarketCommandHandlerTest {
      * @return контекст
      */
     private CommandContext context() {
-        return new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot);
+        return TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot);
     }
 
     /**

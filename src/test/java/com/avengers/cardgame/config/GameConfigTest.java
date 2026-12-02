@@ -122,7 +122,7 @@ class GameConfigTest {
     void usesDefaultEconomyParams() {
         GameConfig config = new TestGameConfig().defaultConfig();
 
-        Assertions.assertEquals(TestGameConfig.COMMISSION, config.marketCommissionPercent());
+        Assertions.assertEquals(TestGameConfig.COMMISSION, config.marketCommission().percent());
         Assertions.assertEquals(1, config.rarity(HeroRarity.COMMON).shardsYield());
         Assertions.assertEquals(5, config.rarity(HeroRarity.COMMON).craftCost());
         Assertions.assertEquals(10, config.rarity(HeroRarity.COMMON).minPrice());
@@ -138,7 +138,7 @@ class GameConfigTest {
     void keepsCustomCommission() {
         GameConfig config = new TestGameConfig().withCommission(10);
 
-        Assertions.assertEquals(10, config.marketCommissionPercent());
+        Assertions.assertEquals(10, config.marketCommission().percent());
     }
 
     @Test
@@ -156,7 +156,7 @@ class GameConfigTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30),
                         TestGameConfig.CURRENCY_NAME, TestGameConfig.CURRENCY_EMOJI,
-                        TestGameConfig.SHARDS_EMOJI, Map.of(), TestGameConfig.COMMISSION));
+                        TestGameConfig.SHARDS_EMOJI, Map.of(), new MarketCommission(TestGameConfig.COMMISSION)));
     }
 
     @Test

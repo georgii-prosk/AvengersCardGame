@@ -79,7 +79,7 @@ public class AvengersCardGameApplication {
                 heroService, heroRepository, gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
                 new Random(), Clock.systemUTC());
         MarketService marketService = new MarketServiceImpl(userRepository, marketRepository,
-                heroRepository, gameConfig.marketCommissionPercent(), gameConfig.rarityConfigs());
+                heroRepository, gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
 
         // 5. Настройка обработки команд
         CommandRegistry registry = new CommandRegistryFactory(userService, cardService, marketService,

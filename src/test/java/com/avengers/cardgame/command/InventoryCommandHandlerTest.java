@@ -1,6 +1,7 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
@@ -41,7 +42,7 @@ class InventoryCommandHandlerTest {
     }
 
     private void run() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
     }
 
     private void addHero(long id, String name, HeroRarity rarity) {

@@ -10,10 +10,8 @@ import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.MarketService;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Обработчик команды /sell_confirm (выставление лота на рынок).
@@ -46,20 +44,23 @@ public class SellConfirmCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) throws AppException {
-        List<String> parts = CommandArguments.splitParts(context.argument());
-        Optional<Long> heroId = parts.size() == 2
-                ? CommandArguments.parseId(parts.getFirst())
-                : Optional.empty();
-        Optional<Integer> price = parts.size() == 2
-                ? CommandArguments.parseNumber(parts.getLast())
-                : Optional.empty();
-        if (heroId.isEmpty() || price.isEmpty()) {
+        List<String> arguments = context.arguments();
+        if (arguments.size() != 2) {
+            context.bot().sendMessage(sellRenderer.renderInvalidListingArguments(), context.chatId());
+            return;
+        }
+        long heroId;
+        int price;
+        try {
+            heroId = Long.parseLong(arguments.get(0));
+            price = Integer.parseInt(arguments.get(1));
+        } catch (NumberFormatException exception) {
             context.bot().sendMessage(sellRenderer.renderInvalidListingArguments(), context.chatId());
             return;
         }
 
         try {
-            MarketListing listing = marketService.createListing(context.userId(), heroId.get(), price.get());
+            MarketListing listing = marketService.createListing(context.userId(), heroId, price);
             Hero hero = heroRepository.findById(listing.heroId()).orElse(null);
             context.bot().sendMessage(sellRenderer.renderCreated(
                     listing, hero, currencyEmoji), context.chatId());

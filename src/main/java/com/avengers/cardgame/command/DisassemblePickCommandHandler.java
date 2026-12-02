@@ -7,7 +7,6 @@ import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.Optional;
 
@@ -36,12 +35,17 @@ public class DisassemblePickCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        Optional<Long> parsedHeroId = CommandArguments.parseId(context.argument());
-        if (parsedHeroId.isEmpty()) {
+        if (context.arguments().size() != 1) {
             context.bot().sendMessage(disassembleRenderer.renderInvalidHeroId(), context.chatId());
             return;
         }
-        long heroId = parsedHeroId.get();
+        long heroId;
+        try {
+            heroId = Long.parseLong(context.arguments().getFirst());
+        } catch (NumberFormatException exception) {
+            context.bot().sendMessage(disassembleRenderer.renderInvalidHeroId(), context.chatId());
+            return;
+        }
         Hero hero = heroRepository.findById(heroId).orElse(null);
         if (hero == null) {
             context.bot().sendMessage(disassembleRenderer.renderUnknownHero(), context.chatId());

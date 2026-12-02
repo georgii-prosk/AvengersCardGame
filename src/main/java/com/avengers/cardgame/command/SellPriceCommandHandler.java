@@ -7,7 +7,6 @@ import com.avengers.cardgame.presentation.SellRenderer;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
 import java.util.Map;
@@ -50,19 +49,21 @@ public class SellPriceCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        List<String> parts = CommandArguments.splitParts(context.argument());
-        Optional<Long> heroId = parts.size() == 2
-                ? CommandArguments.parseId(parts.getFirst())
-                : Optional.empty();
-        Optional<Integer> price = parts.size() == 2
-                ? CommandArguments.parseNumber(parts.getLast())
-                : Optional.empty();
-        if (heroId.isEmpty() || price.isEmpty()) {
+        List<String> arguments = context.arguments();
+        if (arguments.size() != 2) {
             context.bot().sendMessage(sellRenderer.renderInvalidPriceArguments(), context.chatId());
             return;
         }
-        int priceValue = price.get();
-        Hero hero = heroRepository.findById(heroId.get()).orElse(null);
+        long heroId;
+        int priceValue;
+        try {
+            heroId = Long.parseLong(arguments.get(0));
+            priceValue = Integer.parseInt(arguments.get(1));
+        } catch (NumberFormatException exception) {
+            context.bot().sendMessage(sellRenderer.renderInvalidPriceArguments(), context.chatId());
+            return;
+        }
+        Hero hero = heroRepository.findById(heroId).orElse(null);
         if (hero == null) {
             context.bot().sendMessage(sellRenderer.renderUnknownHero(), context.chatId());
             return;

@@ -14,9 +14,10 @@ import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.service.impl.MarketServiceImpl;
 import org.junit.jupiter.api.Assertions;
@@ -76,7 +77,7 @@ class MarketServiceTest {
         heroRepository.save(EPIC_HERO);
         marketRepository = new InMemoryMarketRepository(userRepository, userCardRepository);
         marketService = new MarketServiceImpl(userRepository, marketRepository, heroRepository,
-                gameConfig.marketCommissionPercent(), gameConfig.rarityConfigs());
+                gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
     }
 
     /**
@@ -88,7 +89,7 @@ class MarketServiceTest {
      */
     private void registerUser(long userId, int balance) throws Exception {
         String name = userId == SELLER_ID ? "Seller" : "Buyer";
-        userRepository.save(User.of(userId, PlayerName.of(name), null,
+        userRepository.save(TestUser.of(userId, PlayerName.of(name), null,
                 balance, 0, 0, CREATED_AT, CREATED_AT));
     }
 
@@ -199,7 +200,7 @@ class MarketServiceTest {
     void buysListingWithConfiguredCommission() throws Exception {
         GameConfig customConfig = new TestGameConfig().withCommission(10);
         MarketService customService = new MarketServiceImpl(userRepository, marketRepository,
-                heroRepository, customConfig.marketCommissionPercent(), customConfig.rarityConfigs());
+                heroRepository, customConfig.marketCommission().percent(), customConfig.rarityConfigs());
         registerUser(BUYER_ID, 150);
         registerUser(SELLER_ID, 0);
         MarketListing listing = saveListing(SELLER_ID, COMMON_HERO.id(), 100);
@@ -298,10 +299,10 @@ class MarketServiceTest {
         registerUser(SELLER_ID, 0);
         saveListing(SELLER_ID, COMMON_HERO.id(), 100);
 
-        List<MarketItem> items = marketService.getActiveListings();
+        List<MarketItemView> items = marketService.getActiveListings();
 
         Assertions.assertEquals(1, items.size());
-        MarketItem item = items.getFirst();
+        MarketItemView item = items.getFirst();
         Assertions.assertEquals(COMMON_HERO, item.hero());
         Assertions.assertEquals("Seller", item.sellerName());
     }
@@ -316,9 +317,9 @@ class MarketServiceTest {
         saveListing(SELLER_ID, COMMON_HERO.id(), 100);
         saveListing(SELLER_ID, EPIC_HERO.id(), 500);
 
-        List<MarketItem> common = marketService.getActiveListings(HeroRarity.COMMON);
-        List<MarketItem> epic = marketService.getActiveListings(HeroRarity.EPIC);
-        List<MarketItem> all = marketService.getActiveListings(null);
+        List<MarketItemView> common = marketService.getActiveListings(HeroRarity.COMMON);
+        List<MarketItemView> epic = marketService.getActiveListings(HeroRarity.EPIC);
+        List<MarketItemView> all = marketService.getActiveListings(null);
 
         Assertions.assertEquals(1, common.size());
         Assertions.assertEquals(COMMON_HERO, common.getFirst().hero());
@@ -338,7 +339,7 @@ class MarketServiceTest {
         saveListing(SELLER_ID, COMMON_HERO.id(), 100);
         saveListing(BUYER_ID, EPIC_HERO.id(), 500);
 
-        List<MarketItem> items = marketService.getUserListings(SELLER_ID);
+        List<MarketItemView> items = marketService.getUserListings(SELLER_ID);
 
         Assertions.assertEquals(1, items.size());
         Assertions.assertEquals(SELLER_ID, items.getFirst().listing().sellerId());
@@ -352,19 +353,18 @@ class MarketServiceTest {
     void returnsListingById() throws Exception {
         MarketListing listing = saveListing(SELLER_ID, COMMON_HERO.id(), 100);
 
-        MarketItem item = marketService.getListing(listing.id());
+        MarketItemView item = marketService.getListing(listing.id()).orElseThrow();
 
         Assertions.assertEquals(listing, item.listing());
         Assertions.assertEquals(COMMON_HERO, item.hero());
     }
 
     /**
-     * Проверяет, что отсутствующий лот недоступен.
+     * Проверяет, что отсутствующий лот возвращается как пустой Optional.
      */
     @Test
-    @DisplayName("Бросает исключение для отсутствующего лота")
-    void throwsForMissingListing() {
-        Assertions.assertThrows(ListingUnavailableException.class,
-                () -> marketService.getListing(999L));
+    @DisplayName("Возвращает пустой Optional для отсутствующего лота")
+    void returnsEmptyForMissingListing() {
+        Assertions.assertTrue(marketService.getListing(999L).isEmpty());
     }
 }

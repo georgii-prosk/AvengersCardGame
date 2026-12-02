@@ -34,7 +34,7 @@ public class SetNameCommandHandler implements CommandHandler {
     public void handle(CommandContext context) throws UserNotFoundException {
         PlayerName newName;
         try {
-            newName = PlayerName.of(context.argument());
+            newName = PlayerName.of(String.join(" ", context.arguments()));
         } catch (InvalidPlayerNameException exception) {
             context.bot().sendMessage(new Message(ERROR), context.chatId());
             return;

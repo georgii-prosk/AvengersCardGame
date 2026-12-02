@@ -1,6 +1,7 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.service.CommandContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +21,7 @@ class CancelCommandHandlerTest {
         FakeBot bot = new FakeBot();
         CancelCommandHandler handler = new CancelCommandHandler();
 
-        handler.handle(new CommandContext(1L, 10L, "Tony", "", bot));
+        handler.handle(TestCommandContext.of(1L, 10L, "Tony", "", bot));
 
         Assertions.assertEquals(0, bot.count());
     }

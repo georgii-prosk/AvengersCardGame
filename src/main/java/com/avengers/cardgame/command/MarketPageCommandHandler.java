@@ -1,19 +1,17 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.presentation.MarketRenderer;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.MarketService;
-import com.avengers.cardgame.service.command.CommandArguments;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 /**
  * Обработчик команды /market_page (переключение страницы рынка с фильтром).
@@ -46,31 +44,30 @@ public class MarketPageCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        List<String> parts = CommandArguments.splitParts(context.argument());
+        List<String> arguments = context.arguments();
         String filter = MarketRenderer.ALL_FILTER;
         int page = FIRST_PAGE;
-        if (parts.size() == 1 && !parts.getFirst().isBlank()) {
-            Optional<Integer> parsedPage = CommandArguments.parseNumber(parts.getFirst());
-            if (parsedPage.isPresent()) {
-                page = parsedPage.get();
-            } else {
-                filter = parts.getFirst();
+        if (arguments.size() == 1 && !arguments.getFirst().isBlank()) {
+            try {
+                page = Integer.parseInt(arguments.getFirst());
+            } catch (NumberFormatException exception) {
+                filter = arguments.getFirst();
             }
-        } else if (parts.size() >= 2) {
-            filter = parts.getFirst();
-            Optional<Integer> parsedPage = CommandArguments.parseNumber(parts.get(1));
-            if (parsedPage.isEmpty()) {
+        } else if (arguments.size() >= 2) {
+            filter = arguments.get(0);
+            try {
+                page = Integer.parseInt(arguments.get(1));
+            } catch (NumberFormatException exception) {
                 context.bot().sendMessage(marketRenderer.renderInvalidPage(), context.chatId());
                 return;
             }
-            page = parsedPage.get();
         }
 
         HeroRarity rarity;
         try {
             rarity = parseFilter(filter);
         } catch (IllegalArgumentException exception) {
-            log.error("Unknown market filter argument: {}", context.argument(), exception);
+            log.error("Unknown market filter argument: {}", context.arguments(), exception);
             return;
         }
         sendPage(context, rarity, page);
@@ -101,7 +98,7 @@ public class MarketPageCommandHandler implements CommandHandler {
      */
     private void sendPage(CommandContext context, @Nullable HeroRarity rarity, int page) {
         String filterCode = rarity == null ? MarketRenderer.ALL_FILTER : rarity.name();
-        List<MarketItem> items = marketService.getActiveListings(rarity);
+        List<MarketItemView> items = marketService.getActiveListings(rarity);
         context.bot().sendMessage(marketRenderer.renderMarket(
                 items, page, currencyEmoji, filterCode), context.chatId());
     }

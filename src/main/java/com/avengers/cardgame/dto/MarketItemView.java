@@ -1,5 +1,7 @@
-package com.avengers.cardgame.model;
+package com.avengers.cardgame.dto;
 
+import com.avengers.cardgame.model.Hero;
+import com.avengers.cardgame.model.MarketListing;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -11,7 +13,7 @@ import java.util.Objects;
  * @param hero       герой, выставленный на продажу
  * @param sellerName отображаемое имя продавца
  */
-public record MarketItem(
+public record MarketItemView(
         @NotNull MarketListing listing,
         @NotNull Hero hero,
         @NotNull String sellerName
@@ -22,7 +24,7 @@ public record MarketItem(
      *
      * @throws IllegalArgumentException если имя продавца пустое
      */
-    public MarketItem {
+    public MarketItemView {
         Objects.requireNonNull(listing, "Listing must not be null");
         Objects.requireNonNull(hero, "Hero must not be null");
         Objects.requireNonNull(sellerName, "Seller name must not be null");

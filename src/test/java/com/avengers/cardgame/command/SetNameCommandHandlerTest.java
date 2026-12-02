@@ -2,6 +2,7 @@ package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.User;
@@ -36,7 +37,7 @@ class SetNameCommandHandlerTest {
     void updatesNameWhenValid() throws Exception {
         userRepository.save(new User(USER_ID, new PlayerName("OldName")));
 
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "Narek", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "Narek", bot));
 
         Assertions.assertEquals("Вы сменили отображаемое имя на Narek", bot.lastSent().message().text());
         Assertions.assertEquals("Narek",
@@ -48,7 +49,7 @@ class SetNameCommandHandlerTest {
     void sendsErrorWhenInvalid() throws Exception {
         userRepository.save(new User(USER_ID, new PlayerName("OldName")));
 
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "bad name", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "bad name", bot));
 
         Assertions.assertEquals(
                 "Вы ввели некорректное имя. Допустимо использовать до 128 символов латиницей.",
@@ -62,7 +63,7 @@ class SetNameCommandHandlerTest {
     void sendsErrorWhenEmptyArgument() throws Exception {
         userRepository.save(new User(USER_ID, new PlayerName("OldName")));
 
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertEquals(
                 "Вы ввели некорректное имя. Допустимо использовать до 128 символов латиницей.",
@@ -76,6 +77,6 @@ class SetNameCommandHandlerTest {
     @DisplayName("Бросает UserNotFoundException, если пользователя нет")
     void throwsWhenUserNotFound() {
         Assertions.assertThrows(UserNotFoundException.class,
-                () -> command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "Narek", bot)));
+                () -> command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "Narek", bot)));
     }
 }

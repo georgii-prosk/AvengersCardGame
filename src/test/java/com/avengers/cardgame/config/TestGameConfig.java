@@ -39,7 +39,7 @@ public final class TestGameConfig {
      */
     public GameConfig withCooldown(Duration cooldown) {
         return new GameConfig(cooldown, Duration.ofMinutes(30), CURRENCY_NAME, CURRENCY_EMOJI,
-                SHARDS_EMOJI, defaultRarities(), COMMISSION);
+                SHARDS_EMOJI, defaultRarities(), new MarketCommission(COMMISSION));
     }
 
     /**
@@ -50,7 +50,7 @@ public final class TestGameConfig {
      */
     public GameConfig withNotificationInterval(Duration interval) {
         return new GameConfig(Duration.ofHours(24), interval, CURRENCY_NAME, CURRENCY_EMOJI,
-                SHARDS_EMOJI, defaultRarities(), COMMISSION);
+                SHARDS_EMOJI, defaultRarities(), new MarketCommission(COMMISSION));
     }
 
     /**
@@ -61,7 +61,7 @@ public final class TestGameConfig {
      */
     public GameConfig withCommission(int commission) {
         return new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30), CURRENCY_NAME,
-                CURRENCY_EMOJI, SHARDS_EMOJI, defaultRarities(), commission);
+                CURRENCY_EMOJI, SHARDS_EMOJI, defaultRarities(), new MarketCommission(commission));
     }
 
     /**
@@ -74,7 +74,7 @@ public final class TestGameConfig {
      */
     public GameConfig withCurrency(String currencyName, String currencyEmoji, String shardsEmoji) {
         return new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30), currencyName,
-                currencyEmoji, shardsEmoji, defaultRarities(), COMMISSION);
+                currencyEmoji, shardsEmoji, defaultRarities(), new MarketCommission(COMMISSION));
     }
 
     /**
@@ -89,7 +89,7 @@ public final class TestGameConfig {
     public GameConfig withCurrencyAndCommission(String currencyName, String currencyEmoji,
                                                 String shardsEmoji, int commission) {
         return new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30), currencyName,
-                currencyEmoji, shardsEmoji, defaultRarities(), commission);
+                currencyEmoji, shardsEmoji, defaultRarities(), new MarketCommission(commission));
     }
 
     /**

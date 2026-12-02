@@ -1,6 +1,6 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.presentation.MarketRenderer;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
@@ -36,7 +36,7 @@ public class MarketCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        List<MarketItem> items = marketService.getActiveListings();
+        List<MarketItemView> items = marketService.getActiveListings();
         context.bot().sendMessage(marketRenderer.renderMarket(
                 items, FIRST_PAGE, currencyEmoji, MarketRenderer.ALL_FILTER), context.chatId());
     }

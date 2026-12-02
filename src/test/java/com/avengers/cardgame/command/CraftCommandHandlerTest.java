@@ -3,9 +3,11 @@ package com.avengers.cardgame.command;
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.PlayerName;
+import com.avengers.cardgame.model.TestUser;
 import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.UserService;
@@ -46,7 +48,7 @@ class CraftCommandHandlerTest {
         userService = new UserServiceImpl(userRepository);
         bot = new FakeBot();
         handler = new CraftCommandHandler(userService, gameConfig.shardsEmoji(), gameConfig.rarityConfigs());
-        userRepository.save(User.of(USER_ID, PlayerName.of("Tony"), null,
+        userRepository.save(TestUser.of(USER_ID, PlayerName.of("Tony"), null,
                 0, 50, 0, LocalDateTime.now(), LocalDateTime.now()));
     }
 
@@ -56,7 +58,7 @@ class CraftCommandHandlerTest {
      * @return контекст
      */
     private CommandContext context() {
-        return new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot);
+        return TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot);
     }
 
     /**
@@ -85,7 +87,7 @@ class CraftCommandHandlerTest {
     @DisplayName("Бросает исключение для незарегистрированного пользователя")
     void throwsForUnknownUser() {
         Assertions.assertThrows(Exception.class,
-                () -> handler.handle(new CommandContext(999L, CHAT_ID, "Unknown", "", bot)));
+                () -> handler.handle(TestCommandContext.of(999L, CHAT_ID, "Unknown", "", bot)));
     }
 
     /**

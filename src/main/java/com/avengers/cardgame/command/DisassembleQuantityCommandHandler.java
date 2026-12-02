@@ -9,7 +9,6 @@ import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
 import java.util.Map;
@@ -52,17 +51,18 @@ public class DisassembleQuantityCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
-        List<String> parts = CommandArguments.splitParts(context.argument());
-        if (parts.size() != 2) {
+        List<String> arguments = context.arguments();
+        if (arguments.size() != 2) {
             context.bot().sendMessage(disassembleRenderer.renderInvalidQuantity(), context.chatId());
             return;
         }
-        Optional<Long> parsedHeroId = CommandArguments.parseId(parts.getFirst());
-        if (parsedHeroId.isEmpty()) {
+        long heroId;
+        try {
+            heroId = Long.parseLong(arguments.get(0));
+        } catch (NumberFormatException exception) {
             context.bot().sendMessage(disassembleRenderer.renderInvalidHeroId(), context.chatId());
             return;
         }
-        long heroId = parsedHeroId.get();
         Hero hero = heroRepository.findById(heroId).orElse(null);
         if (hero == null) {
             context.bot().sendMessage(disassembleRenderer.renderUnknownHero(), context.chatId());
@@ -73,7 +73,7 @@ public class DisassembleQuantityCommandHandler implements CommandHandler {
             context.bot().sendMessage(disassembleRenderer.renderCardNotInCollection(), context.chatId());
             return;
         }
-        Optional<Integer> parsedQuantity = parseQuantity(parts.getLast(), available);
+        Optional<Integer> parsedQuantity = parseQuantity(arguments.get(1), available);
         if (parsedQuantity.isEmpty()) {
             context.bot().sendMessage(disassembleRenderer.renderInvalidQuantity(), context.chatId());
             return;
@@ -109,6 +109,10 @@ public class DisassembleQuantityCommandHandler implements CommandHandler {
         if (DisassembleRenderer.ALL_ARGUMENT.equalsIgnoreCase(token)) {
             return Optional.of(available);
         }
-        return CommandArguments.parseNumber(token);
+        try {
+            return Optional.of(Integer.parseInt(token));
+        } catch (NumberFormatException exception) {
+            return Optional.empty();
+        }
     }
 }

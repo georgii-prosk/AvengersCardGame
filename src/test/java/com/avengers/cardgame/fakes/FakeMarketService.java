@@ -4,13 +4,14 @@ import com.avengers.cardgame.dto.PurchaseResult;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.ListingUnavailableException;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.service.MarketService;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Фейковый сервис рынка для тестов обработчиков команд.
@@ -35,16 +36,16 @@ public class FakeMarketService implements MarketService {
     private MarketListing listingToCancel;
 
     /** Ошибка, выбрасываемая при снятии лота. */
-    private AppException cancelError;
+    private ListingUnavailableException cancelError;
 
     /** Объявление, возвращаемое при поиске лота. */
-    private MarketItem itemToGet;
+    private MarketItemView itemToGet;
 
     /** Активные лоты. */
-    private List<MarketItem> activeListings = List.of();
+    private List<MarketItemView> activeListings = List.of();
 
     /** Лоты текущего пользователя. */
-    private List<MarketItem> userListings = List.of();
+    private List<MarketItemView> userListings = List.of();
 
     /**
      * Задаёт лот, возвращаемый при создании.
@@ -96,7 +97,7 @@ public class FakeMarketService implements MarketService {
      *
      * @param exception ошибка
      */
-    public void cancelThrows(@NotNull AppException exception) {
+    public void cancelThrows(@NotNull ListingUnavailableException exception) {
         this.cancelError = exception;
     }
 
@@ -105,7 +106,7 @@ public class FakeMarketService implements MarketService {
      *
      * @param item объявление
      */
-    public void getListingReturns(@NotNull MarketItem item) {
+    public void getListingReturns(@NotNull MarketItemView item) {
         this.itemToGet = item;
     }
 
@@ -114,7 +115,7 @@ public class FakeMarketService implements MarketService {
      *
      * @param items активные лоты
      */
-    public void setActiveListings(@NotNull List<MarketItem> items) {
+    public void setActiveListings(@NotNull List<MarketItemView> items) {
         this.activeListings = List.copyOf(items);
     }
 
@@ -123,7 +124,7 @@ public class FakeMarketService implements MarketService {
      *
      * @param items лоты пользователя
      */
-    public void setUserListings(@NotNull List<MarketItem> items) {
+    public void setUserListings(@NotNull List<MarketItemView> items) {
         this.userListings = List.copyOf(items);
     }
 
@@ -150,7 +151,7 @@ public class FakeMarketService implements MarketService {
     }
 
     @Override
-    public @NotNull MarketListing cancelListing(long sellerId, long listingId) throws AppException {
+    public @NotNull MarketListing cancelListing(long sellerId, long listingId) throws ListingUnavailableException {
         if (cancelError != null) {
             throw cancelError;
         }
@@ -161,27 +162,24 @@ public class FakeMarketService implements MarketService {
     }
 
     @Override
-    public @NotNull MarketItem getListing(long listingId) throws ListingUnavailableException {
-        if (itemToGet == null) {
-            throw new ListingUnavailableException(listingId);
-        }
-        return itemToGet;
+    public @NotNull Optional<MarketItemView> getListing(long listingId) {
+        return Optional.ofNullable(itemToGet);
     }
 
     @Override
-    public @NotNull List<MarketItem> getActiveListings() {
+    public @NotNull List<MarketItemView> getActiveListings() {
         return getActiveListings(null);
     }
 
     @Override
-    public @NotNull List<MarketItem> getActiveListings(@Nullable HeroRarity rarity) {
+    public @NotNull List<MarketItemView> getActiveListings(@Nullable HeroRarity rarity) {
         return activeListings.stream()
                 .filter(item -> rarity == null || item.hero().rarity() == rarity)
                 .toList();
     }
 
     @Override
-    public @NotNull List<MarketItem> getUserListings(long sellerId) {
+    public @NotNull List<MarketItemView> getUserListings(long sellerId) {
         return userListings;
     }
 }
