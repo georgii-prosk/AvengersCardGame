@@ -1,10 +1,10 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.User;
-import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.UserService;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
@@ -38,7 +38,7 @@ class RegisteringCommandHandlerTest {
         CommandHandler delegate = _ -> { /* ничего не отправляет */ };
         CommandHandler registering = new RegisteringCommandHandler(delegate, userService);
 
-        registering.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        registering.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertTrue(userRepository.findByUserId(USER_ID).isPresent());
         Assertions.assertEquals("Tony",
@@ -51,7 +51,7 @@ class RegisteringCommandHandlerTest {
         CommandHandler delegate = _ -> { };
         CommandHandler registering = new RegisteringCommandHandler(delegate, userService);
 
-        registering.handle(new CommandContext(USER_ID, CHAT_ID, null, "", bot));
+        registering.handle(TestCommandContext.of(USER_ID, CHAT_ID, null, "", bot));
 
         Assertions.assertEquals("Avenger",
                 userRepository.findByUserId(USER_ID).orElseThrow().playerName().value());
@@ -63,7 +63,7 @@ class RegisteringCommandHandlerTest {
         CommandHandler delegate = _ -> { };
         CommandHandler registering = new RegisteringCommandHandler(delegate, userService);
 
-        registering.handle(new CommandContext(USER_ID, CHAT_ID, "   ", "", bot));
+        registering.handle(TestCommandContext.of(USER_ID, CHAT_ID, "   ", "", bot));
 
         Assertions.assertEquals("Avenger",
                 userRepository.findByUserId(USER_ID).orElseThrow().playerName().value());
@@ -77,7 +77,7 @@ class RegisteringCommandHandlerTest {
         CommandHandler delegate = _ -> { };
         CommandHandler registering = new RegisteringCommandHandler(delegate, userService);
 
-        registering.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        registering.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertEquals("Original",
                 userRepository.findByUserId(USER_ID).orElseThrow().playerName().value());
@@ -95,11 +95,11 @@ class RegisteringCommandHandlerTest {
             capturedUserId[0] = context.userId();
             capturedChatId[0] = context.chatId();
             capturedUserName[0] = context.userName();
-            capturedArgument[0] = context.argument();
+            capturedArgument[0] = String.join(" ", context.arguments());
         };
         CommandHandler registering = new RegisteringCommandHandler(delegate, userService);
 
-        registering.handle(new CommandContext(42L, CHAT_ID, "Tony", "Narek", bot));
+        registering.handle(TestCommandContext.of(42L, CHAT_ID, "Tony", "Narek", bot));
 
         Assertions.assertEquals(42L, capturedUserId[0]);
         Assertions.assertEquals(CHAT_ID, capturedChatId[0]);

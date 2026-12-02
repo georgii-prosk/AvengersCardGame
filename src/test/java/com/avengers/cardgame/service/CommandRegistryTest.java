@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -38,7 +39,7 @@ class CommandRegistryTest {
 
         Assertions.assertTrue(resolved.isPresent());
         Assertions.assertSame(firstHandler, resolved.get().command());
-        Assertions.assertEquals("", resolved.get().argument());
+        Assertions.assertEquals(List.of(), resolved.get().arguments());
     }
 
     @Test
@@ -56,7 +57,7 @@ class CommandRegistryTest {
         Optional<ResolvedCommand> resolved = registry.resolve("/first hello");
 
         Assertions.assertTrue(resolved.isPresent());
-        Assertions.assertEquals("hello", resolved.get().argument());
+        Assertions.assertEquals(List.of("hello"), resolved.get().arguments());
     }
 
     @Test
@@ -65,7 +66,7 @@ class CommandRegistryTest {
         Optional<ResolvedCommand> resolved = registry.resolve("/second hello world 42");
 
         Assertions.assertTrue(resolved.isPresent());
-        Assertions.assertEquals("hello world 42", resolved.get().argument());
+        Assertions.assertEquals(List.of("hello", "world", "42"), resolved.get().arguments());
     }
 
     @Test
@@ -105,6 +106,6 @@ class CommandRegistryTest {
         Optional<ResolvedCommand> resolved = registry.resolve("   /first hello   ");
 
         Assertions.assertTrue(resolved.isPresent());
-        Assertions.assertEquals("hello", resolved.get().argument());
+        Assertions.assertEquals(List.of("hello"), resolved.get().arguments());
     }
 }

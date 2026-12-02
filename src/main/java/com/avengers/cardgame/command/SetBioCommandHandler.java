@@ -36,7 +36,7 @@ public class SetBioCommandHandler implements CommandHandler {
     public void handle(CommandContext context) throws UserNotFoundException {
         Bio newBio;
         try {
-            newBio = Bio.of(context.argument());
+            newBio = Bio.of(String.join(" ", context.arguments()));
         } catch (InvalidBioException exception) {
             context.bot().sendMessage(new Message(ERROR), context.chatId());
             return;

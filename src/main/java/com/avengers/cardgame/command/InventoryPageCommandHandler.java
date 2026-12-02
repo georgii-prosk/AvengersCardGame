@@ -36,9 +36,13 @@ public class InventoryPageCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
+        if (context.arguments().size() != 1) {
+            context.bot().sendMessage(new Message("Некорректный номер страницы."), context.chatId());
+            return;
+        }
         int page;
         try {
-            page = Integer.parseInt(context.argument());
+            page = Integer.parseInt(context.arguments().getFirst());
         } catch (NumberFormatException exception) {
             context.bot().sendMessage(new Message("Некорректный номер страницы."), context.chatId());
             return;

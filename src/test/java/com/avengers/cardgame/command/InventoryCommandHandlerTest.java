@@ -1,14 +1,15 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
+import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.messaging.Button;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.presentation.InventoryRenderer;
-import com.avengers.cardgame.service.CommandContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +33,7 @@ class InventoryCommandHandlerTest {
 
     @BeforeEach
     void setUp() {
-        cardRepository = new InMemoryUserCardRepository();
+        cardRepository = new InMemoryUserCardRepository(new InMemoryUserRepository());
         heroRepository = new InMemoryHeroRepository();
         bot = new FakeBot();
         renderer = new InventoryRenderer();
@@ -40,7 +41,7 @@ class InventoryCommandHandlerTest {
     }
 
     private void run() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
     }
 
     private void addHero(long id, String name, HeroRarity rarity) {
@@ -53,7 +54,8 @@ class InventoryCommandHandlerTest {
         run();
 
         Assertions.assertEquals(1, bot.count());
-        Assertions.assertTrue(bot.lastSent().message().text().contains("нет карточек"));
+        Assertions.assertEquals("У тебя пока нет карточек. Забери ежедневную награду командой /daily!",
+                bot.lastSent().message().text());
         Assertions.assertTrue(bot.lastSent().message().buttons().isEmpty());
     }
 
@@ -67,9 +69,9 @@ class InventoryCommandHandlerTest {
 
         run();
 
-        Assertions.assertTrue(bot.lastSent().message().text().contains("Thor"));
-        Assertions.assertTrue(bot.lastSent().message().text().contains("×3"));
-        Assertions.assertTrue(bot.lastSent().message().text().contains("Эпическая"));
+        Assertions.assertEquals("""
+                Твоя коллекция (страница 1/1):
+                🟣 Thor — Эпическая ×3""", bot.lastSent().message().text());
     }
 
     @Test
@@ -155,8 +157,12 @@ class InventoryCommandHandlerTest {
 
         var items =command.loadAndSortItems(USER_ID);
 
-        Assertions.assertTrue(renderer.render(items, 99).text().contains("страница 1/1"));
-        Assertions.assertTrue(renderer.render(items, -5).text().contains("страница 1/1"));
+        Assertions.assertEquals("""
+                Твоя коллекция (страница 1/1):
+                🟣 Thor — Эпическая ×1""", renderer.render(items, 99).text());
+        Assertions.assertEquals("""
+                Твоя коллекция (страница 1/1):
+                🟣 Thor — Эпическая ×1""", renderer.render(items, -5).text());
     }
 
     @Test
@@ -167,7 +173,8 @@ class InventoryCommandHandlerTest {
 
         run();
 
-        Assertions.assertTrue(bot.lastSent().message().text().contains("нет карточек"));
+        Assertions.assertEquals("У тебя пока нет карточек. Забери ежедневную награду командой /daily!",
+                bot.lastSent().message().text());
     }
 
     @Test
