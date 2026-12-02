@@ -1,6 +1,7 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
@@ -9,7 +10,6 @@ import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.presentation.InventoryRenderer;
-import com.avengers.cardgame.service.CommandContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +41,7 @@ class InventoryCommandHandlerTest {
     }
 
     private void run() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
     }
 
     private void addHero(long id, String name, HeroRarity rarity) {

@@ -98,7 +98,7 @@ public class EnvironmentConfigReader implements ConfigProvider {
                     readNonBlank(CURRENCY_EMOJI, DEFAULT_CURRENCY_EMOJI),
                     readNonBlank(SHARDS_EMOJI, DEFAULT_SHARDS_EMOJI),
                     rarityConfigs,
-                    readMarketCommissionPercent());
+                    readMarketCommission());
         } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException(MARKET_COMMISSION_PERCENT, exception.getMessage(), exception);
         }
@@ -168,21 +168,28 @@ public class EnvironmentConfigReader implements ConfigProvider {
      * Читает комиссию рынка из переменной окружения.
      * <p>
      * Если переменная не задана или пуста, возвращает значение по умолчанию.
-     * Диапазон допустимых значений проверяет конструктор {@link GameConfig}.
+     * Диапазон допустимых значений проверяет конструктор {@link MarketCommission}.
      *
-     * @return комиссия рынка в процентах
+     * @return комиссия рынка
      * @throws InvalidConfigurationException если значение не является числом
+     *                                       или выходит за допустимый диапазон
      */
-    private int readMarketCommissionPercent() throws InvalidConfigurationException {
+    private MarketCommission readMarketCommission() throws InvalidConfigurationException {
         String value = envSource.get(MARKET_COMMISSION_PERCENT);
-        if (value == null || value.isBlank()) {
-            return DEFAULT_MARKET_COMMISSION_PERCENT;
+        int percent = DEFAULT_MARKET_COMMISSION_PERCENT;
+        if (value != null && !value.isBlank()) {
+            try {
+                percent = Integer.parseInt(value);
+            } catch (NumberFormatException exception) {
+                throw new InvalidConfigurationException(MARKET_COMMISSION_PERCENT,
+                        "Invalid numeric configuration: " + MARKET_COMMISSION_PERCENT, exception);
+            }
         }
         try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException exception) {
+            return new MarketCommission(percent);
+        } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException(MARKET_COMMISSION_PERCENT,
-                    "Invalid numeric configuration: " + MARKET_COMMISSION_PERCENT, exception);
+                    exception.getMessage(), exception);
         }
     }
 }

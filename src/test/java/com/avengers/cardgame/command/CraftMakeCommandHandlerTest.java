@@ -2,6 +2,7 @@ package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.exception.InsufficientShardsException;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.FakeCardService;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
@@ -51,7 +52,7 @@ class CraftMakeCommandHandlerTest {
      * @return контекст
      */
     private CommandContext context(String argument) {
-        return new CommandContext(USER_ID, CHAT_ID, "Tony", argument, bot);
+        return TestCommandContext.of(USER_ID, CHAT_ID, "Tony", argument, bot);
     }
 
     /**

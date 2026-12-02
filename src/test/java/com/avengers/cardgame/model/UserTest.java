@@ -26,7 +26,7 @@ class UserTest {
      * @throws Exception если данные некорректны
      */
     private User user() throws Exception {
-        return User.of(1L, PlayerName.of("Tony"), new Bio("Genius"),
+        return TestUser.of(1L, PlayerName.of("Tony"), new Bio("Genius"),
                 100, 10, 3, CREATED_AT, UPDATED_AT);
     }
 
@@ -42,18 +42,6 @@ class UserTest {
         Assertions.assertEquals(100, user.balance());
         Assertions.assertEquals(10, user.shards());
         Assertions.assertEquals(3, user.cardCount());
-    }
-
-    /**
-     * Проверяет, что старый фабричный метод задаёт нулевые кусочки.
-     */
-    @Test
-    @DisplayName("Старый фабричный метод задаёт ноль кусочков")
-    void legacyFactorySetsZeroShards() throws Exception {
-        User user = User.of(1L, PlayerName.of("Tony"), null,
-                100, 3, CREATED_AT, UPDATED_AT);
-
-        Assertions.assertEquals(0, user.shards());
     }
 
     /**
@@ -75,7 +63,7 @@ class UserTest {
     void ofWrapsValidationError() {
         Assertions.assertThrows(InvalidUserException.class,
                 () -> User.of(1L, PlayerName.of("Tony"), null,
-                        0, -5, 0, CREATED_AT, UPDATED_AT));
+                        0, -5, 0, CREATED_AT, UPDATED_AT, null, null));
     }
 
     /**

@@ -4,12 +4,13 @@ import com.avengers.cardgame.dto.PurchaseResult;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.ListingUnavailableException;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Сервис рынка: выставление, покупка и снятие лотов.
@@ -48,25 +49,24 @@ public interface MarketService {
      * @param sellerId  идентификатор продавца
      * @param listingId идентификатор лота
      * @return снятый лот
-     * @throws AppException если лот недоступен
+     * @throws ListingUnavailableException если лот недоступен или принадлежит другому игроку
      */
-    @NotNull MarketListing cancelListing(long sellerId, long listingId) throws AppException;
+    @NotNull MarketListing cancelListing(long sellerId, long listingId) throws ListingUnavailableException;
 
     /**
      * Возвращает готовое для отображения объявление по идентификатору лота.
      *
      * @param listingId идентификатор лота
-     * @return объявление рынка
-     * @throws ListingUnavailableException если лот недоступен
+     * @return объявление рынка или пустой {@link Optional}, если лот или герой не найден
      */
-    @NotNull MarketItem getListing(long listingId) throws ListingUnavailableException;
+    @NotNull Optional<MarketItemView> getListing(long listingId);
 
     /**
      * Возвращает все активные лоты.
      *
      * @return список объявлений
      */
-    @NotNull List<MarketItem> getActiveListings();
+    @NotNull List<MarketItemView> getActiveListings();
 
     /**
      * Возвращает активные лоты указанной редкости.
@@ -74,7 +74,7 @@ public interface MarketService {
      * @param rarity редкость или {@code null} для всех редкостей
      * @return список объявлений
      */
-    @NotNull List<MarketItem> getActiveListings(@Nullable HeroRarity rarity);
+    @NotNull List<MarketItemView> getActiveListings(@Nullable HeroRarity rarity);
 
     /**
      * Возвращает лоты игрока.
@@ -82,5 +82,5 @@ public interface MarketService {
      * @param sellerId идентификатор продавца
      * @return список объявлений
      */
-    @NotNull List<MarketItem> getUserListings(long sellerId);
+    @NotNull List<MarketItemView> getUserListings(long sellerId);
 }

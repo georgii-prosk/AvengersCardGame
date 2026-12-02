@@ -10,10 +10,8 @@ import com.avengers.cardgame.service.CardService;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.DisassembleResult;
-import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Обработчик команды /disassemble_confirm (выполнение разбора карточек).
@@ -46,20 +44,23 @@ public class DisassembleConfirmCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) throws AppException {
-        List<String> parts = CommandArguments.splitParts(context.argument());
-        Optional<Long> heroId = parts.size() == 2
-                ? CommandArguments.parseId(parts.getFirst())
-                : Optional.empty();
-        Optional<Integer> quantity = parts.size() == 2
-                ? CommandArguments.parseNumber(parts.getLast())
-                : Optional.empty();
-        if (heroId.isEmpty() || quantity.isEmpty()) {
+        List<String> arguments = context.arguments();
+        if (arguments.size() != 2) {
+            context.bot().sendMessage(disassembleRenderer.renderInvalidQuantity(), context.chatId());
+            return;
+        }
+        long heroId;
+        int quantity;
+        try {
+            heroId = Long.parseLong(arguments.get(0));
+            quantity = Integer.parseInt(arguments.get(1));
+        } catch (NumberFormatException exception) {
             context.bot().sendMessage(disassembleRenderer.renderInvalidQuantity(), context.chatId());
             return;
         }
 
         try {
-            DisassembleResult result = cardService.disassemble(context.userId(), heroId.get(), quantity.get());
+            DisassembleResult result = cardService.disassemble(context.userId(), heroId, quantity);
             context.bot().sendMessage(
                     disassembleRenderer.renderResult(result, gameConfig.shardsEmoji()), context.chatId());
         } catch (NotEnoughCardsException exception) {

@@ -71,63 +71,6 @@ public record User(
     }
 
     /**
-     * Создаёт профиль с проверкой инвариантов и без данных о /daily.
-     *
-     * @throws InvalidUserException если данные некорректны
-     */
-    public static User of(
-            long userId, PlayerName playerName, Bio bio,
-            int balance, int shards, int cardCount,
-            LocalDateTime createdAt, LocalDateTime updatedAt
-    ) throws InvalidUserException {
-        return of(userId, playerName, bio, balance, shards, cardCount,
-                createdAt, updatedAt, null, null);
-    }
-
-    /**
-     * Создаёт профиль без кусочков и данных о /daily.
-     *
-     * @throws InvalidUserException если данные некорректны
-     */
-    public static User of(
-            long userId, PlayerName playerName, Bio bio,
-            int balance, int cardCount,
-            LocalDateTime createdAt, LocalDateTime updatedAt
-    ) throws InvalidUserException {
-        return of(userId, playerName, bio, balance, 0, cardCount,
-                createdAt, updatedAt, null, null);
-    }
-
-    /**
-     * Создаёт профиль с данными о /daily, но без кусочков.
-     *
-     * @throws InvalidUserException если данные некорректны
-     */
-    public static User of(
-            long userId, PlayerName playerName, Bio bio,
-            int balance, int cardCount,
-            LocalDateTime createdAt, LocalDateTime updatedAt,
-            LocalDateTime lastDailyAt, LocalDateTime dailyNotifiedAt
-    ) throws InvalidUserException {
-        return of(userId, playerName, bio, balance, 0, cardCount,
-                createdAt, updatedAt, lastDailyAt, dailyNotifiedAt);
-    }
-
-    /**
-     * Создаёт профиль с проверкой инвариантов и без данных о /daily.
-     *
-     * @throws IllegalArgumentException если данные некорректны
-     */
-    public User(
-            long userId, PlayerName playerName, Bio bio,
-            int balance, int cardCount,
-            LocalDateTime createdAt, LocalDateTime updatedAt
-    ) {
-        this(userId, playerName, bio, balance, 0, cardCount,
-                createdAt, updatedAt, null, null);
-    }
-
-    /**
      * Создаёт нового игрока с минимальными данными.
      *
      * @param userId     идентификатор пользователя

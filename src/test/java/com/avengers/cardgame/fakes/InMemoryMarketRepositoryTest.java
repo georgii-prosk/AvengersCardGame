@@ -6,7 +6,7 @@ import com.avengers.cardgame.exception.NotEnoughCardsException;
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.model.PlayerName;
-import com.avengers.cardgame.model.User;
+import com.avengers.cardgame.model.TestUser;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -68,7 +68,7 @@ class InMemoryMarketRepositoryTest {
      * @throws Exception при ошибке сохранения
      */
     private void registerUser(long userId, int balance) throws Exception {
-        userRepository.save(User.of(userId, PlayerName.of(userId == SELLER_ID ? "Seller" : "Buyer"), null,
+        userRepository.save(TestUser.of(userId, PlayerName.of(userId == SELLER_ID ? "Seller" : "Buyer"), null,
                 balance, 0, 0, CREATED_AT, CREATED_AT));
     }
 

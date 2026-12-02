@@ -1,7 +1,7 @@
 package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.fakes.FakeBot;
-import com.avengers.cardgame.service.CommandContext;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +27,7 @@ class StartCommandHandlerTest {
     @Test
     @DisplayName("Отправляет фиксированное приветствие")
     void sendsFixedGreeting() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         String expected = """
                 Привет! Это бот AvengersCardGame.
@@ -40,7 +40,7 @@ class StartCommandHandlerTest {
     @Test
     @DisplayName("Отправляет сообщение в правильный чат")
     void sendsToCorrectChat() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertEquals(CHAT_ID, bot.sent().getFirst().chatId());
     }
@@ -48,7 +48,7 @@ class StartCommandHandlerTest {
     @Test
     @DisplayName("Отправляет ровно одно сообщение")
     void sendsExactlyOneMessage() {
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         Assertions.assertEquals(1, bot.count());
     }
@@ -59,8 +59,8 @@ class StartCommandHandlerTest {
         FakeBot bot1 = new FakeBot();
         FakeBot bot2 = new FakeBot();
 
-        command.handle(new CommandContext(1L, CHAT_ID, "Tony", "", bot1));
-        command.handle(new CommandContext(2L, CHAT_ID, null, "", bot2));
+        command.handle(TestCommandContext.of(1L, CHAT_ID, "Tony", "", bot1));
+        command.handle(TestCommandContext.of(2L, CHAT_ID, null, "", bot2));
 
         Assertions.assertEquals(bot1.lastSent().message().text(), bot2.lastSent().message().text());
     }

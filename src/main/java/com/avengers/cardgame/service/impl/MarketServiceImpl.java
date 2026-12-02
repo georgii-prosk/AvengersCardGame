@@ -8,7 +8,7 @@ import com.avengers.cardgame.exception.ListingUnavailableException;
 import com.avengers.cardgame.exception.OwnListingException;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.User;
@@ -20,7 +20,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Реализация {@link MarketService}.
@@ -72,7 +72,7 @@ public class MarketServiceImpl implements MarketService {
         if (listing.sellerId() == buyerId) {
             throw new OwnListingException(listingId);
         }
-        int commission = listing.price() * gameConfig.marketCommissionPercent() / 100;
+        int commission = listing.price() * gameConfig.marketCommission().percent() / 100;
         int sellerAmount = listing.price() - commission;
 
         MarketListing deleted = marketRepository.buy(buyerId, listingId, sellerAmount);
@@ -80,42 +80,43 @@ public class MarketServiceImpl implements MarketService {
     }
 
     @Override
-    public @NotNull MarketListing cancelListing(long sellerId, long listingId) throws AppException {
-        return marketRepository.cancelListing(sellerId, listingId);
-    }
-
-    @Override
-    public @NotNull MarketItem getListing(long listingId) throws ListingUnavailableException {
-        MarketListing listing = marketRepository.findById(listingId)
-                .orElseThrow(() -> new ListingUnavailableException(listingId));
-        MarketItem item = toMarketItem(listing);
-        if (item == null) {
-            throw new ListingUnavailableException(listingId);
+    public @NotNull MarketListing cancelListing(long sellerId, long listingId) throws ListingUnavailableException {
+        try {
+            return marketRepository.cancelListing(sellerId, listingId);
+        } catch (ListingUnavailableException exception) {
+            throw exception;
+        } catch (AppException exception) {
+            throw new IllegalStateException("Unexpected error cancelling listing", exception);
         }
-        return item;
     }
 
     @Override
-    public @NotNull List<MarketItem> getActiveListings() {
+    public @NotNull Optional<MarketItemView> getListing(long listingId) {
+        return marketRepository.findById(listingId)
+                .flatMap(this::toMarketItemView);
+    }
+
+    @Override
+    public @NotNull List<MarketItemView> getActiveListings() {
         return getActiveListings(null);
     }
 
     @Override
-    public @NotNull List<MarketItem> getActiveListings(@Nullable HeroRarity rarity) {
+    public @NotNull List<MarketItemView> getActiveListings(@Nullable HeroRarity rarity) {
         return marketRepository.findAllActive().stream()
                 .filter(listing -> rarity == null || heroRepository.findById(listing.heroId())
                         .map(hero -> hero.rarity() == rarity)
                         .orElse(false))
-                .map(this::toMarketItem)
-                .filter(Objects::nonNull)
+                .map(this::toMarketItemView)
+                .flatMap(Optional::stream)
                 .toList();
     }
 
     @Override
-    public @NotNull List<MarketItem> getUserListings(long sellerId) {
+    public @NotNull List<MarketItemView> getUserListings(long sellerId) {
         return marketRepository.findBySeller(sellerId).stream()
-                .map(this::toMarketItem)
-                .filter(Objects::nonNull)
+                .map(this::toMarketItemView)
+                .flatMap(Optional::stream)
                 .toList();
     }
 
@@ -137,17 +138,16 @@ public class MarketServiceImpl implements MarketService {
      * Преобразует лот в объявление рынка.
      *
      * @param listing лот
-     * @return объявление рынка или {@code null}, если герой отсутствует в справочнике
+     * @return объявление рынка или пустой {@link Optional}, если герой отсутствует в справочнике
      */
-    private @Nullable MarketItem toMarketItem(MarketListing listing) {
-        Hero hero = heroRepository.findById(listing.heroId()).orElse(null);
-        if (hero == null) {
-            return null;
-        }
-        String sellerName = userRepository.findByUserId(listing.sellerId())
-                .map(User::playerName)
-                .map(PlayerName::value)
-                .orElse(UNKNOWN_SELLER_NAME);
-        return new MarketItem(listing, hero, sellerName);
+    private @NotNull Optional<MarketItemView> toMarketItemView(MarketListing listing) {
+        return heroRepository.findById(listing.heroId())
+                .map(hero -> {
+                    String sellerName = userRepository.findByUserId(listing.sellerId())
+                            .map(User::playerName)
+                            .map(PlayerName::value)
+                            .orElse(UNKNOWN_SELLER_NAME);
+                    return new MarketItemView(listing, hero, sellerName);
+                });
     }
 }

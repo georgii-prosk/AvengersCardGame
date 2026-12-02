@@ -2,10 +2,10 @@ package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.fakes.TestCommandContext;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.User;
-import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +36,7 @@ class SetBioCommandHandlerTest {
     void updatesBioWhenValid() throws Exception {
         userRepository.save(new User(USER_ID, new PlayerName("Tony")));
 
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "Genius billionaire", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "Genius billionaire", bot));
 
         Assertions.assertEquals(
                 "Вы обновили описание своего профиля на Genius billionaire", bot.lastSent().message().text());
@@ -51,7 +51,7 @@ class SetBioCommandHandlerTest {
     void sendsErrorWhenInvalid() throws Exception {
         userRepository.save(new User(USER_ID, new PlayerName("Tony")));
 
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony",
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony",
                 "Текст с \u0000 нулевым символом", bot));
 
         String expected = "Вы ввели некорректное описание профиля. "
@@ -67,7 +67,7 @@ class SetBioCommandHandlerTest {
     void sendsErrorWhenEmptyArgument() throws Exception {
         userRepository.save(new User(USER_ID, new PlayerName("Tony")));
 
-        command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "", bot));
+        command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "", bot));
 
         String expected = "Вы ввели некорректное описание профиля. "
                 + "Допустимо использовать до 256 символов латиницей или кириллицей "
@@ -83,6 +83,6 @@ class SetBioCommandHandlerTest {
     @DisplayName("Бросает UserNotFoundException, если пользователя нет")
     void throwsWhenUserNotFound() {
         Assertions.assertThrows(UserNotFoundException.class,
-                () -> command.handle(new CommandContext(USER_ID, CHAT_ID, "Tony", "some bio", bot)));
+                () -> command.handle(TestCommandContext.of(USER_ID, CHAT_ID, "Tony", "some bio", bot)));
     }
 }

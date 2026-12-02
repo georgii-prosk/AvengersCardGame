@@ -50,7 +50,7 @@ public class CommandMessageProcessingService implements MessageProcessingService
         }
 
         ResolvedCommand resolvedCommand = resolved.get();
-        CommandContext context = new CommandContext(userId, chatId, userName, resolvedCommand.argument(), bot);
+        CommandContext context = new CommandContext(userId, chatId, userName, resolvedCommand.arguments(), bot);
 
         try {
             resolvedCommand.command().handle(context);

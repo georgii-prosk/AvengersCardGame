@@ -2,7 +2,7 @@ package com.avengers.cardgame.command;
 
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.model.MarketItem;
+import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.presentation.MarketRenderer;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
@@ -45,11 +45,16 @@ public class MarketFilterCommandHandler implements CommandHandler {
 
     @Override
     public void handle(CommandContext context) {
+        if (context.arguments().size() > 1) {
+            log.error("Unknown market filter arguments: {}", context.arguments());
+            return;
+        }
+        String filter = context.arguments().isEmpty() ? "" : context.arguments().getFirst();
         HeroRarity rarity;
         try {
-            rarity = parseFilter(context.argument());
+            rarity = parseFilter(filter);
         } catch (IllegalArgumentException exception) {
-            log.error("Unknown market filter argument: {}", context.argument(), exception);
+            log.error("Unknown market filter argument: {}", context.arguments(), exception);
             return;
         }
         sendPage(context, rarity);
@@ -79,7 +84,7 @@ public class MarketFilterCommandHandler implements CommandHandler {
      */
     private void sendPage(CommandContext context, @Nullable HeroRarity rarity) {
         String filterCode = rarity == null ? MarketRenderer.ALL_FILTER : rarity.name();
-        List<MarketItem> items = marketService.getActiveListings(rarity);
+        List<MarketItemView> items = marketService.getActiveListings(rarity);
         context.bot().sendMessage(marketRenderer.renderMarket(
                 items, FIRST_PAGE, gameConfig.currencyEmoji(), filterCode), context.chatId());
     }
