@@ -8,7 +8,6 @@ import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 
-import java.util.Optional;
 
 /**
  * Обработчик команды /disassemble_pick (выбор карточки и вариантов количества).

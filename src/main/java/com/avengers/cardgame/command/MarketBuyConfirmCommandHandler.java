@@ -18,7 +18,6 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Optional;
 
 /**
  * Обработчик команды /market_buy_confirm (выполнение покупки и уведомление продавца).

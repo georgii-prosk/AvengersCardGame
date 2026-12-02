@@ -11,7 +11,6 @@ import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
-import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandRegistry;
 import com.avengers.cardgame.service.ResolvedCommand;
 import com.avengers.cardgame.service.impl.UserServiceImpl;

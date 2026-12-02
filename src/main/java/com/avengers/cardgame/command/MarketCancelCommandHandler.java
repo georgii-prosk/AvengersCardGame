@@ -10,7 +10,6 @@ import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.MarketService;
 
-import java.util.Optional;
 
 /**
  * Обработчик команды /market_cancel (снятие лота с продажи).

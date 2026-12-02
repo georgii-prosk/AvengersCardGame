@@ -7,7 +7,6 @@ import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.TestUser;
-import com.avengers.cardgame.model.User;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

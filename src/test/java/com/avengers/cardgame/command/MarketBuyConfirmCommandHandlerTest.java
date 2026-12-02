@@ -16,7 +16,6 @@ import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.TestUser;
-import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.UserService;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
