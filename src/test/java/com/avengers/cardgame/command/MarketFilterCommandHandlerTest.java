@@ -55,7 +55,7 @@ class MarketFilterCommandHandlerTest {
     void setUp() {
         marketService = new FakeMarketService();
         bot = new FakeBot();
-        handler = new MarketFilterCommandHandler(marketService, GAME_CONFIG);
+        handler = new MarketFilterCommandHandler(marketService, GAME_CONFIG.currencyEmoji());
     }
 
     /**

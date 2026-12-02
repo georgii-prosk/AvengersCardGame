@@ -67,7 +67,8 @@ class MarketBuyConfirmCommandHandlerTest {
         UserService userService = new UserServiceImpl(userRepository);
         marketService = new FakeMarketService();
         bot = new FakeBot();
-        handler = new MarketBuyConfirmCommandHandler(marketService, heroRepository, userService, GAME_CONFIG);
+        handler = new MarketBuyConfirmCommandHandler(marketService, heroRepository, userService,
+                GAME_CONFIG.currencyEmoji(), GAME_CONFIG.marketCommissionPercent());
         userRepository.save(User.of(BUYER_ID, PlayerName.of("Tony"), null,
                 50, 0, 0, CREATED_AT, CREATED_AT));
     }

@@ -49,7 +49,7 @@ class DisassembleConfirmCommandHandlerTest {
         heroRepository.save(commonHero);
         cardService = new FakeCardService(List.of(commonHero));
         bot = new FakeBot();
-        handler = new DisassembleConfirmCommandHandler(cardService, heroRepository, gameConfig);
+        handler = new DisassembleConfirmCommandHandler(cardService, heroRepository, gameConfig.shardsEmoji());
     }
 
     /**

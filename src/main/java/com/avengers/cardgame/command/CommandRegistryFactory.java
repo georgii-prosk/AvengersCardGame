@@ -75,31 +75,42 @@ public class CommandRegistryFactory {
         registry.register(CommandNames.VIEW_CARD, new ViewCardCommandHandler(heroRepository, userCardRepository));
 
         registry.register(CommandNames.DISASSEMBLE, wrap(new DisassembleCommandHandler(
-                userCardRepository, heroRepository, gameConfig)));
+                userCardRepository, heroRepository, gameConfig.shardsEmoji())));
         registry.register(CommandNames.DISASSEMBLE_PAGE, new DisassemblePageCommandHandler(
-                userCardRepository, heroRepository, gameConfig));
+                userCardRepository, heroRepository, gameConfig.shardsEmoji()));
         registry.register(CommandNames.DISASSEMBLE_PICK, new DisassemblePickCommandHandler(userCardRepository, heroRepository));
         registry.register(CommandNames.DISASSEMBLE_QTY, new DisassembleQuantityCommandHandler(
-                userCardRepository, heroRepository, gameConfig));
+                userCardRepository, heroRepository, gameConfig.shardsEmoji(), gameConfig.rarityConfigs()));
         registry.register(CommandNames.DISASSEMBLE_CONFIRM, new DisassembleConfirmCommandHandler(
-                cardService, heroRepository, gameConfig));
+                cardService, heroRepository, gameConfig.shardsEmoji()));
 
-        registry.register(CommandNames.CRAFT, wrap(new CraftCommandHandler(userService, gameConfig)));
+        registry.register(CommandNames.CRAFT, wrap(new CraftCommandHandler(
+                userService, gameConfig.shardsEmoji(), gameConfig.rarityConfigs())));
         registry.register(CommandNames.CRAFT_MAKE, new CraftMakeCommandHandler(cardService));
 
         registry.register(CommandNames.SELL, wrap(new SellCommandHandler(userCardRepository, heroRepository)));
         registry.register(CommandNames.SELL_PAGE, new SellPageCommandHandler(userCardRepository, heroRepository));
-        registry.register(CommandNames.SELL_PICK, new SellPickCommandHandler(userCardRepository, heroRepository, gameConfig));
-        registry.register(CommandNames.SELL_PRICE, new SellPriceCommandHandler(heroRepository, gameConfig));
-        registry.register(CommandNames.SELL_CONFIRM, new SellConfirmCommandHandler(marketService, heroRepository, gameConfig));
+        registry.register(CommandNames.SELL_PICK, new SellPickCommandHandler(
+                userCardRepository, heroRepository, gameConfig.currencyEmoji(), gameConfig.rarityConfigs()));
+        registry.register(CommandNames.SELL_PRICE, new SellPriceCommandHandler(
+                heroRepository, gameConfig.currencyEmoji(), gameConfig.marketCommissionPercent(),
+                gameConfig.rarityConfigs()));
+        registry.register(CommandNames.SELL_CONFIRM, new SellConfirmCommandHandler(
+                marketService, heroRepository, gameConfig.currencyEmoji()));
 
-        registry.register(CommandNames.MARKET, wrap(new MarketCommandHandler(marketService, gameConfig)));
-        registry.register(CommandNames.MARKET_PAGE, new MarketPageCommandHandler(marketService, gameConfig));
-        registry.register(CommandNames.MARKET_FILTER, new MarketFilterCommandHandler(marketService, gameConfig));
-        registry.register(CommandNames.MARKET_BUY, new MarketBuyCommandHandler(marketService, gameConfig));
+        registry.register(CommandNames.MARKET, wrap(new MarketCommandHandler(
+                marketService, gameConfig.currencyEmoji())));
+        registry.register(CommandNames.MARKET_PAGE, new MarketPageCommandHandler(
+                marketService, gameConfig.currencyEmoji()));
+        registry.register(CommandNames.MARKET_FILTER, new MarketFilterCommandHandler(
+                marketService, gameConfig.currencyEmoji()));
+        registry.register(CommandNames.MARKET_BUY, new MarketBuyCommandHandler(
+                marketService, gameConfig.currencyEmoji()));
         registry.register(CommandNames.MARKET_BUY_CONFIRM, new MarketBuyConfirmCommandHandler(
-                marketService, heroRepository, userService, gameConfig));
-        registry.register(CommandNames.MARKET_MINE, new MarketMineCommandHandler(marketService, gameConfig));
+                marketService, heroRepository, userService, gameConfig.currencyEmoji(),
+                gameConfig.marketCommissionPercent()));
+        registry.register(CommandNames.MARKET_MINE, new MarketMineCommandHandler(
+                marketService, gameConfig.currencyEmoji()));
         registry.register(CommandNames.MARKET_CANCEL, new MarketCancelCommandHandler(marketService, heroRepository));
 
         registry.register(CommandNames.CANCEL, new CancelCommandHandler());

@@ -163,8 +163,8 @@ class GameConfigTest {
     @DisplayName("Бросает исключение при некорректных параметрах редкости")
     void throwsOnInvalidRarityConfig() {
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new GameConfig.RarityConfig(0, 5, 10, 200));
+                () -> new RarityConfig(0, 5, 10, 200));
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new GameConfig.RarityConfig(1, 5, 200, 10));
+                () -> new RarityConfig(1, 5, 200, 10));
     }
 }

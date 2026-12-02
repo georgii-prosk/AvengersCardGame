@@ -48,7 +48,7 @@ class DisassembleCommandHandlerTest {
         InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
         heroRepository.save(commonHero);
         bot = new FakeBot();
-        handler = new DisassembleCommandHandler(cardRepository, heroRepository, gameConfig);
+        handler = new DisassembleCommandHandler(cardRepository, heroRepository, gameConfig.shardsEmoji());
     }
 
     /**

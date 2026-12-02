@@ -7,6 +7,7 @@ import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandRegistry;
 import com.avengers.cardgame.service.MessageProcessingService;
 import com.avengers.cardgame.service.ResolvedCommand;
+import com.avengers.cardgame.service.command.CommandMessages;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -18,14 +19,6 @@ import java.util.Optional;
  * Реализация {@link MessageProcessingService}, работающая с командами бота.
  */
 public class CommandMessageProcessingService implements MessageProcessingService {
-
-    /** Текст ответа на неизвестную команду. */
-    private static final String UNKNOWN_COMMAND_MESSAGE =
-            "Неизвестная команда. Введите /help для списка команд.";
-
-    /** Текст ответа при ошибке выполнения команды. */
-    private static final String ERROR_MESSAGE =
-            "Произошла ошибка при обработке команды.";
 
     /** Логгер. */
     private final Logger log = LoggerFactory.getLogger(CommandMessageProcessingService.class);
@@ -45,7 +38,7 @@ public class CommandMessageProcessingService implements MessageProcessingService
         Optional<ResolvedCommand> resolved = registry.resolve(text);
         if (resolved.isEmpty()) {
             log.debug("Unknown command: {}", text);
-            bot.sendMessage(new Message(UNKNOWN_COMMAND_MESSAGE), chatId);
+            bot.sendMessage(new Message(CommandMessages.UNKNOWN_COMMAND), chatId);
             return;
         }
 
@@ -56,10 +49,10 @@ public class CommandMessageProcessingService implements MessageProcessingService
             resolvedCommand.command().handle(context);
         } catch (AppException exception) {
             log.error("Domain error while executing command", exception);
-            bot.sendMessage(new Message(ERROR_MESSAGE), chatId);
+            bot.sendMessage(new Message(CommandMessages.ERROR), chatId);
         } catch (Exception exception) {
             log.error("Unexpected error while executing command", exception);
-            bot.sendMessage(new Message(ERROR_MESSAGE), chatId);
+            bot.sendMessage(new Message(CommandMessages.ERROR), chatId);
         }
     }
 }

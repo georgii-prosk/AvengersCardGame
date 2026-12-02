@@ -1,7 +1,8 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.model.Hero;
+import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.presentation.DisassembleRenderer;
 import com.avengers.cardgame.presentation.InventoryLoader;
 import com.avengers.cardgame.repository.HeroRepository;
@@ -11,6 +12,7 @@ import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -21,8 +23,11 @@ public class DisassembleQuantityCommandHandler implements CommandHandler {
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровых кусочков. */
+    private final String shardsEmoji;
+
+    /** Экономические параметры редкостей. */
+    private final Map<HeroRarity, RarityConfig> rarityConfigs;
 
     /** Загрузчик коллекции карточек. */
     private final InventoryLoader inventoryLoader;
@@ -33,12 +38,15 @@ public class DisassembleQuantityCommandHandler implements CommandHandler {
     /**
      * @param userCardRepository репозиторий карточек пользователей
      * @param heroRepository     репозиторий героев
-     * @param gameConfig         игровая конфигурация
+     * @param shardsEmoji        эмодзи игровых кусочков
+     * @param rarityConfigs      экономические параметры редкостей
      */
     public DisassembleQuantityCommandHandler(UserCardRepository userCardRepository, HeroRepository heroRepository,
-                                             GameConfig gameConfig) {
+                                             String shardsEmoji,
+                                             Map<HeroRarity, RarityConfig> rarityConfigs) {
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.shardsEmoji = shardsEmoji;
+        this.rarityConfigs = rarityConfigs;
         this.inventoryLoader = new InventoryLoader(userCardRepository, heroRepository);
     }
 
@@ -81,9 +89,13 @@ public class DisassembleQuantityCommandHandler implements CommandHandler {
             return;
         }
 
-        int shardsToGain = quantity * gameConfig.rarity(hero.rarity()).shardsYield();
+        RarityConfig rarityConfig = rarityConfigs.get(hero.rarity());
+        if (rarityConfig == null) {
+            throw new IllegalStateException("Missing rarity config for " + hero.rarity());
+        }
+        int shardsToGain = quantity * rarityConfig.shardsYield();
         context.bot().sendMessage(disassembleRenderer.renderConfirmation(
-                hero, available, quantity, shardsToGain, gameConfig.shardsEmoji()), context.chatId());
+                hero, available, quantity, shardsToGain, shardsEmoji), context.chatId());
     }
 
     /**

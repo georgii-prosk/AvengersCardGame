@@ -76,9 +76,10 @@ public class AvengersCardGameApplication {
         UserService userService = new UserServiceImpl(userRepository);
         HeroService heroService = new HeroServiceImpl(heroRepository, new Random());
         CardService cardService = new CardServiceImpl(userService, userCardRepository,
-                heroService, heroRepository, gameConfig, new Random(), Clock.systemUTC());
+                heroService, heroRepository, gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
+                new Random(), Clock.systemUTC());
         MarketService marketService = new MarketServiceImpl(userRepository, marketRepository,
-                heroRepository, gameConfig);
+                heroRepository, gameConfig.marketCommissionPercent(), gameConfig.rarityConfigs());
 
         // 5. Настройка обработки команд
         CommandRegistry registry = new CommandRegistryFactory(userService, cardService, marketService,
@@ -91,7 +92,7 @@ public class AvengersCardGameApplication {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
         TaskScheduler taskScheduler = new TaskScheduler(executor);
         DailyNotificationTask dailyNotificationTask = new DailyNotificationTask(
-                userRepository, bot, gameConfig, Clock.systemUTC()
+                userRepository, bot, gameConfig.dailyCooldown(), Clock.systemUTC()
         );
 
         taskScheduler.scheduleWithFixedDelay(dailyNotificationTask, gameConfig.notificationInterval());

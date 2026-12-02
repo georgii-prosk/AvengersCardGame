@@ -50,7 +50,8 @@ class SellPickCommandHandlerTest {
         InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
         heroRepository.save(COMMON_HERO);
         bot = new FakeBot();
-        handler = new SellPickCommandHandler(cardRepository, heroRepository, GAME_CONFIG);
+        handler = new SellPickCommandHandler(cardRepository, heroRepository,
+                GAME_CONFIG.currencyEmoji(), GAME_CONFIG.rarityConfigs());
     }
 
     /**

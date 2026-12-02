@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.exception.ListingUnavailableException;
 import com.avengers.cardgame.model.MarketItem;
 import com.avengers.cardgame.presentation.MarketRenderer;
@@ -19,19 +18,19 @@ public class MarketBuyCommandHandler implements CommandHandler {
     /** Сервис рынка. */
     private final MarketService marketService;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
 
     /** Рендерер рынка. */
     private final MarketRenderer marketRenderer = new MarketRenderer();
 
     /**
      * @param marketService сервис рынка
-     * @param gameConfig    игровая конфигурация
+     * @param currencyEmoji эмодзи игровой валюты
      */
-    public MarketBuyCommandHandler(MarketService marketService, GameConfig gameConfig) {
+    public MarketBuyCommandHandler(MarketService marketService, String currencyEmoji) {
         this.marketService = marketService;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
     }
 
     @Override
@@ -49,7 +48,7 @@ public class MarketBuyCommandHandler implements CommandHandler {
                 return;
             }
             context.bot().sendMessage(
-                    marketRenderer.renderBuyConfirmation(item, gameConfig.currencyEmoji()),
+                    marketRenderer.renderBuyConfirmation(item, currencyEmoji),
                     context.chatId());
         } catch (ListingUnavailableException exception) {
             context.bot().sendMessage(marketRenderer.renderListingUnavailable(), context.chatId());

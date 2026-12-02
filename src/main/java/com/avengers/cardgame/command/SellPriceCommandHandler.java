@@ -1,7 +1,8 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.model.Hero;
+import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.presentation.SellRenderer;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.service.CommandContext;
@@ -9,6 +10,7 @@ import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.command.CommandArguments;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -19,19 +21,31 @@ public class SellPriceCommandHandler implements CommandHandler {
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
+
+    /** Комиссия рынка в процентах. */
+    private final int marketCommissionPercent;
+
+    /** Экономические параметры редкостей. */
+    private final Map<HeroRarity, RarityConfig> rarityConfigs;
 
     /** Рендерер выставления лота. */
     private final SellRenderer sellRenderer = new SellRenderer();
 
     /**
-     * @param heroRepository репозиторий героев
-     * @param gameConfig     игровая конфигурация
+     * @param heroRepository          репозиторий героев
+     * @param currencyEmoji           эмодзи игровой валюты
+     * @param marketCommissionPercent комиссия рынка в процентах
+     * @param rarityConfigs           экономические параметры редкостей
      */
-    public SellPriceCommandHandler(HeroRepository heroRepository, GameConfig gameConfig) {
+    public SellPriceCommandHandler(HeroRepository heroRepository, String currencyEmoji,
+                                   int marketCommissionPercent,
+                                   Map<HeroRarity, RarityConfig> rarityConfigs) {
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
+        this.marketCommissionPercent = marketCommissionPercent;
+        this.rarityConfigs = rarityConfigs;
     }
 
     @Override
@@ -53,19 +67,20 @@ public class SellPriceCommandHandler implements CommandHandler {
             context.bot().sendMessage(sellRenderer.renderUnknownHero(), context.chatId());
             return;
         }
-        GameConfig.RarityConfig rarityConfig = gameConfig.rarity(hero.rarity());
+        RarityConfig rarityConfig = rarityConfigs.get(hero.rarity());
+        if (rarityConfig == null) {
+            throw new IllegalStateException("Missing rarity config for " + hero.rarity());
+        }
         int minPrice = rarityConfig.minPrice();
         int maxPrice = rarityConfig.maxPrice();
         if (priceValue < minPrice || priceValue > maxPrice) {
             context.bot().sendMessage(sellRenderer.renderInvalidPrice(
-                    minPrice, maxPrice, gameConfig.currencyEmoji()), context.chatId());
+                    minPrice, maxPrice, currencyEmoji), context.chatId());
             return;
         }
 
-        String currency = gameConfig.currencyEmoji();
-        int commissionPercent = gameConfig.marketCommissionPercent();
-        int sellerAmount = priceValue - priceValue * commissionPercent / 100;
+        int sellerAmount = priceValue - priceValue * marketCommissionPercent / 100;
         context.bot().sendMessage(sellRenderer.renderConfirmation(hero, priceValue, sellerAmount,
-                commissionPercent, currency), context.chatId());
+                marketCommissionPercent, currencyEmoji), context.chatId());
     }
 }

@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.NotEnoughCardsException;
 import com.avengers.cardgame.model.Hero;
@@ -26,8 +25,8 @@ public class DisassembleConfirmCommandHandler implements CommandHandler {
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровых кусочков. */
+    private final String shardsEmoji;
 
     /** Рендерер разбора карточек. */
     private final DisassembleRenderer disassembleRenderer = new DisassembleRenderer();
@@ -35,13 +34,13 @@ public class DisassembleConfirmCommandHandler implements CommandHandler {
     /**
      * @param cardService    сервис карточек
      * @param heroRepository репозиторий героев
-     * @param gameConfig     игровая конфигурация
+     * @param shardsEmoji    эмодзи игровых кусочков
      */
     public DisassembleConfirmCommandHandler(CardService cardService, HeroRepository heroRepository,
-                                            GameConfig gameConfig) {
+                                            String shardsEmoji) {
         this.cardService = cardService;
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.shardsEmoji = shardsEmoji;
     }
 
     @Override
@@ -61,7 +60,7 @@ public class DisassembleConfirmCommandHandler implements CommandHandler {
         try {
             DisassembleResult result = cardService.disassemble(context.userId(), heroId.get(), quantity.get());
             context.bot().sendMessage(
-                    disassembleRenderer.renderResult(result, gameConfig.shardsEmoji()), context.chatId());
+                    disassembleRenderer.renderResult(result, shardsEmoji), context.chatId());
         } catch (NotEnoughCardsException exception) {
             String heroName = heroRepository.findById(exception.heroId())
                     .map(Hero::name)

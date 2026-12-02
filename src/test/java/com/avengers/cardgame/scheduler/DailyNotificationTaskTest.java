@@ -38,7 +38,7 @@ class DailyNotificationTaskTest {
     }
 
     private DailyNotificationTask task(Bot taskBot) {
-        return new DailyNotificationTask(userRepository, taskBot, config, clock);
+        return new DailyNotificationTask(userRepository, taskBot, config.dailyCooldown(), clock);
     }
 
     private void saveUser(LocalDateTime lastDailyAt, LocalDateTime notifiedAt) throws Exception {

@@ -44,7 +44,8 @@ class SellPriceCommandHandlerTest {
         InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
         heroRepository.save(COMMON_HERO);
         bot = new FakeBot();
-        handler = new SellPriceCommandHandler(heroRepository, GAME_CONFIG);
+        handler = new SellPriceCommandHandler(heroRepository, GAME_CONFIG.currencyEmoji(),
+                GAME_CONFIG.marketCommissionPercent(), GAME_CONFIG.rarityConfigs());
     }
 
     /**

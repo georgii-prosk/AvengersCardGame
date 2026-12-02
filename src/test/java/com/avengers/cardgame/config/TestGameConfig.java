@@ -97,12 +97,12 @@ public final class TestGameConfig {
      *
      * @return параметры редкостей
      */
-    public Map<HeroRarity, GameConfig.RarityConfig> defaultRarities() {
+    public Map<HeroRarity, RarityConfig> defaultRarities() {
         return Map.of(
-                HeroRarity.COMMON, new GameConfig.RarityConfig(1, 5, 10, 200),
-                HeroRarity.RARE, new GameConfig.RarityConfig(3, 15, 50, 1000),
-                HeroRarity.EPIC, new GameConfig.RarityConfig(8, 40, 200, 5000),
-                HeroRarity.LEGENDARY, new GameConfig.RarityConfig(20, 100, 1000, 25000)
+                HeroRarity.COMMON, new RarityConfig(1, 5, 10, 200),
+                HeroRarity.RARE, new RarityConfig(3, 15, 50, 1000),
+                HeroRarity.EPIC, new RarityConfig(8, 40, 200, 5000),
+                HeroRarity.LEGENDARY, new RarityConfig(20, 100, 1000, 25000)
         );
     }
 }

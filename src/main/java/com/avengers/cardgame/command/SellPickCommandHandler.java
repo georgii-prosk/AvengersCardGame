@@ -1,7 +1,8 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.model.Hero;
+import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.presentation.InventoryLoader;
 import com.avengers.cardgame.presentation.SellRenderer;
 import com.avengers.cardgame.repository.HeroRepository;
@@ -10,6 +11,7 @@ import com.avengers.cardgame.service.CommandContext;
 import com.avengers.cardgame.service.CommandHandler;
 import com.avengers.cardgame.service.command.CommandArguments;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -20,8 +22,11 @@ public class SellPickCommandHandler implements CommandHandler {
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
+
+    /** Экономические параметры редкостей. */
+    private final Map<HeroRarity, RarityConfig> rarityConfigs;
 
     /** Загрузчик коллекции карточек. */
     private final InventoryLoader inventoryLoader;
@@ -32,12 +37,15 @@ public class SellPickCommandHandler implements CommandHandler {
     /**
      * @param userCardRepository репозиторий карточек пользователей
      * @param heroRepository     репозиторий героев
-     * @param gameConfig         игровая конфигурация
+     * @param currencyEmoji      эмодзи игровой валюты
+     * @param rarityConfigs      экономические параметры редкостей
      */
     public SellPickCommandHandler(UserCardRepository userCardRepository, HeroRepository heroRepository,
-                                  GameConfig gameConfig) {
+                                  String currencyEmoji,
+                                  Map<HeroRarity, RarityConfig> rarityConfigs) {
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
+        this.rarityConfigs = rarityConfigs;
         this.inventoryLoader = new InventoryLoader(userCardRepository, heroRepository);
     }
 
@@ -59,8 +67,11 @@ public class SellPickCommandHandler implements CommandHandler {
             return;
         }
 
-        GameConfig.RarityConfig rarityConfig = gameConfig.rarity(hero.rarity());
+        RarityConfig rarityConfig = rarityConfigs.get(hero.rarity());
+        if (rarityConfig == null) {
+            throw new IllegalStateException("Missing rarity config for " + hero.rarity());
+        }
         context.bot().sendMessage(sellRenderer.renderPrice(hero, rarityConfig.minPrice(), rarityConfig.maxPrice(),
-                gameConfig.currencyEmoji()), context.chatId());
+                currencyEmoji), context.chatId());
     }
 }

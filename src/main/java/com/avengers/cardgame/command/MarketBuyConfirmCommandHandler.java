@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.dto.PurchaseResult;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.InsufficientFundsException;
@@ -39,24 +38,30 @@ public class MarketBuyConfirmCommandHandler implements CommandHandler {
     /** Сервис пользователей. */
     private final UserService userService;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
+
+    /** Комиссия рынка в процентах. */
+    private final int marketCommissionPercent;
 
     /** Рендерер рынка. */
     private final MarketRenderer marketRenderer = new MarketRenderer();
 
     /**
-     * @param marketService  сервис рынка
-     * @param heroRepository репозиторий героев
-     * @param userService    сервис пользователей
-     * @param gameConfig     игровая конфигурация
+     * @param marketService          сервис рынка
+     * @param heroRepository         репозиторий героев
+     * @param userService            сервис пользователей
+     * @param currencyEmoji          эмодзи игровой валюты
+     * @param marketCommissionPercent комиссия рынка в процентах
      */
     public MarketBuyConfirmCommandHandler(MarketService marketService, HeroRepository heroRepository,
-                                          UserService userService, GameConfig gameConfig) {
+                                          UserService userService, String currencyEmoji,
+                                          int marketCommissionPercent) {
         this.marketService = marketService;
         this.heroRepository = heroRepository;
         this.userService = userService;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
+        this.marketCommissionPercent = marketCommissionPercent;
     }
 
     @Override
@@ -74,14 +79,14 @@ public class MarketBuyConfirmCommandHandler implements CommandHandler {
             User buyer = userService.getByUserId(result.buyerId());
 
             context.bot().sendMessage(marketRenderer.renderPurchaseSuccess(
-                    result, hero, buyer.balance(), gameConfig.currencyEmoji()), context.chatId());
+                    result, hero, buyer.balance(), currencyEmoji), context.chatId());
 
             notifySeller(context, listingId, result, hero, buyer);
         } catch (ListingUnavailableException exception) {
             context.bot().sendMessage(marketRenderer.renderListingUnavailable(), context.chatId());
         } catch (InsufficientFundsException exception) {
             context.bot().sendMessage(marketRenderer.renderInsufficientFunds(
-                    exception.required(), exception.available(), gameConfig.currencyEmoji()), context.chatId());
+                    exception.required(), exception.available(), currencyEmoji), context.chatId());
         } catch (OwnListingException exception) {
             context.bot().sendMessage(marketRenderer.renderOwnListing(), context.chatId());
         }
@@ -100,10 +105,9 @@ public class MarketBuyConfirmCommandHandler implements CommandHandler {
      */
     private void notifySeller(CommandContext context, long listingId, PurchaseResult result,
                               @Nullable Hero hero, User buyer) {
-        int commissionPercent = gameConfig.marketCommissionPercent();
-        int sellerAmount = result.price() - result.price() * commissionPercent / 100;
+        int sellerAmount = result.price() - result.price() * marketCommissionPercent / 100;
         Message notification = marketRenderer.renderSellerNotification(listingId, result, hero, sellerAmount,
-                buyer.playerName().value(), gameConfig.currencyEmoji());
+                buyer.playerName().value(), currencyEmoji);
         try {
             context.bot().sendMessage(notification, result.sellerId());
         } catch (RuntimeException exception) {

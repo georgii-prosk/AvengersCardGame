@@ -53,7 +53,7 @@ class SellConfirmCommandHandlerTest {
         heroRepository.save(COMMON_HERO);
         marketService = new FakeMarketService();
         bot = new FakeBot();
-        handler = new SellConfirmCommandHandler(marketService, heroRepository, GAME_CONFIG);
+        handler = new SellConfirmCommandHandler(marketService, heroRepository, GAME_CONFIG.currencyEmoji());
     }
 
     /**

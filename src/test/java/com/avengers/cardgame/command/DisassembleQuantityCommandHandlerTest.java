@@ -47,7 +47,8 @@ class DisassembleQuantityCommandHandlerTest {
         InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
         heroRepository.save(commonHero);
         bot = new FakeBot();
-        handler = new DisassembleQuantityCommandHandler(cardRepository, heroRepository, gameConfig);
+        handler = new DisassembleQuantityCommandHandler(cardRepository, heroRepository,
+                gameConfig.shardsEmoji(), gameConfig.rarityConfigs());
     }
 
     /**
@@ -126,8 +127,9 @@ class DisassembleQuantityCommandHandlerTest {
     void showsConfiguredShardsEmoji() {
         InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
         heroRepository.save(commonHero);
+        GameConfig customConfig = new TestGameConfig().withCurrency("Гири", "🪙", "⭐");
         handler = new DisassembleQuantityCommandHandler(cardRepository, heroRepository,
-                new TestGameConfig().withCurrency("Гири", "🪙", "⭐"));
+                customConfig.shardsEmoji(), customConfig.rarityConfigs());
         addCards(1);
 
         handler.handle(context("1 1"));

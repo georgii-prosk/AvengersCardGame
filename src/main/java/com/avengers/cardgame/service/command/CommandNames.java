@@ -89,6 +89,66 @@ public final class CommandNames {
     /** Команда снятия лота. */
     public static final String MARKET_CANCEL = "/market_cancel";
 
+    /** Команда колоды. */
+    public static final String DECK = "/deck";
+
+    /** Команда открытия выбора карточки для слота колоды. */
+    public static final String DECK_SLOT = "/deck_slot";
+
+    /** Команда переключения страницы выбора карточки для колоды. */
+    public static final String DECK_PAGE = "/deck_page";
+
+    /** Команда выбора карточки для слота колоды. */
+    public static final String DECK_PICK = "/deck_pick";
+
+    /** Команда очистки слота колоды. */
+    public static final String DECK_CLEAR = "/deck_clear";
+
+    /** Команда боя. */
+    public static final String BATTLE = "/battle";
+
+    /** Команда открытия выбора уровня бота. */
+    public static final String BATTLE_BOT = "/battle_bot";
+
+    /** Команда выбора уровня бота. */
+    public static final String BATTLE_BOT_LEVEL = "/battle_bot_level";
+
+    /** Команда подтверждения боя с ботом. */
+    public static final String BATTLE_BOT_CONFIRM = "/battle_bot_confirm";
+
+    /** Команда боя со случайным соперником. */
+    public static final String BATTLE_RANDOM = "/battle_random";
+
+    /** Команда открытия списка соперников. */
+    public static final String BATTLE_OPPONENTS = "/battle_opponents";
+
+    /** Команда переключения страницы списка соперников. */
+    public static final String BATTLE_OPPONENTS_PAGE = "/battle_opponents_page";
+
+    /** Команда выбора соперника. */
+    public static final String BATTLE_OPPONENT = "/battle_opponent";
+
+    /** Команда рейтингового топа. */
+    public static final String TOP = "/top";
+
+    /** Команда активации промокода. */
+    public static final String PROMO = "/promo";
+
+    /** Команда открытия мастера создания промокода. */
+    public static final String PROMO_CREATE = "/promo_create";
+
+    /** Команда шага мастера промокода. */
+    public static final String PROMO_NEW = "/promo_new";
+
+    /** Команда списка промокодов. */
+    public static final String PROMO_LIST = "/promo_list";
+
+    /** Команда переключения страницы списка промокодов. */
+    public static final String PROMO_LIST_PAGE = "/promo_list_page";
+
+    /** Команда включения или отключения промокода. */
+    public static final String PROMO_TOGGLE = "/promo_toggle";
+
     /** Команда отмены действия. */
     public static final String CANCEL = "/cancel";
 

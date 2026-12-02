@@ -1,6 +1,6 @@
 package com.avengers.cardgame.service.impl;
 
-import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.model.Hero;
@@ -23,6 +23,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -44,8 +45,10 @@ public class CardServiceImpl implements CardService {
     private final HeroService heroService;
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Время ожидания между командами /daily. */
+    private final Duration dailyCooldown;
+    /** Экономические параметры редкостей. */
+    private final Map<HeroRarity, RarityConfig> rarityConfigs;
     /** Источник случайности. */
     private final Random random;
     /** Часы для отслеживания времени кулдауна. */
@@ -56,18 +59,21 @@ public class CardServiceImpl implements CardService {
      * @param userCardRepository репозиторий карточек
      * @param heroService сервис героев
      * @param heroRepository репозиторий героев
-     * @param gameConfig игровая конфигурация
+     * @param dailyCooldown время ожидания между командами /daily
+     * @param rarityConfigs экономические параметры редкостей
      * @param random генератор случайных чисел
      * @param clock часы
      */
     public CardServiceImpl(UserService userService, UserCardRepository userCardRepository,
                            HeroService heroService, HeroRepository heroRepository,
-                           GameConfig gameConfig, Random random, Clock clock) {
+                           Duration dailyCooldown, Map<HeroRarity, RarityConfig> rarityConfigs,
+                           Random random, Clock clock) {
         this.userService = userService;
         this.userCardRepository = userCardRepository;
         this.heroService = heroService;
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.dailyCooldown = dailyCooldown;
+        this.rarityConfigs = rarityConfigs;
         this.random = random;
         this.clock = clock;
     }
@@ -108,7 +114,11 @@ public class CardServiceImpl implements CardService {
         Hero hero = heroRepository.findById(heroId)
                 .orElseThrow(() -> new IllegalArgumentException("Hero not found: " + heroId));
 
-        int shardsGained = gameConfig.rarity(hero.rarity()).shardsYield() * count;
+        RarityConfig rarityConfig = rarityConfigs.get(hero.rarity());
+        if (rarityConfig == null) {
+            throw new IllegalStateException("Missing rarity config for " + hero.rarity());
+        }
+        int shardsGained = rarityConfig.shardsYield() * count;
         int shardsBalance = userCardRepository.disassemble(userId, heroId, count, shardsGained);
 
         return new DisassembleResult(hero, count, shardsGained, shardsBalance);
@@ -116,7 +126,11 @@ public class CardServiceImpl implements CardService {
 
     @Override
     public @NotNull CraftResult craft(long userId, @NotNull HeroRarity rarity) throws AppException {
-        int craftCost = gameConfig.rarity(rarity).craftCost();
+        RarityConfig rarityConfig = rarityConfigs.get(rarity);
+        if (rarityConfig == null) {
+            throw new IllegalStateException("Missing rarity config for " + rarity);
+        }
+        int craftCost = rarityConfig.craftCost();
         Hero hero = heroService.getRandomHero(rarity)
                 .orElseThrow(() -> new IllegalStateException("No heroes available for rarity " + rarity));
 
@@ -132,7 +146,6 @@ public class CardServiceImpl implements CardService {
     private Duration timeUntilNextClaim(LocalDateTime lastDailyAt, LocalDateTime now) {
         if (lastDailyAt == null) return null;
         Duration elapsed = Duration.between(lastDailyAt, now);
-        Duration cooldown = gameConfig.dailyCooldown();
-        return elapsed.compareTo(cooldown) >= 0 ? null : cooldown.minus(elapsed);
+        return elapsed.compareTo(dailyCooldown) >= 0 ? null : dailyCooldown.minus(elapsed);
     }
 }

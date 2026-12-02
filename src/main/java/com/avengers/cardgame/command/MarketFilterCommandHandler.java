@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.MarketItem;
 import com.avengers.cardgame.presentation.MarketRenderer;
@@ -28,19 +27,19 @@ public class MarketFilterCommandHandler implements CommandHandler {
     /** Сервис рынка. */
     private final MarketService marketService;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
 
     /** Рендерер рынка. */
     private final MarketRenderer marketRenderer = new MarketRenderer();
 
     /**
      * @param marketService сервис рынка
-     * @param gameConfig    игровая конфигурация
+     * @param currencyEmoji эмодзи игровой валюты
      */
-    public MarketFilterCommandHandler(MarketService marketService, GameConfig gameConfig) {
+    public MarketFilterCommandHandler(MarketService marketService, String currencyEmoji) {
         this.marketService = marketService;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
     }
 
     @Override
@@ -81,6 +80,6 @@ public class MarketFilterCommandHandler implements CommandHandler {
         String filterCode = rarity == null ? MarketRenderer.ALL_FILTER : rarity.name();
         List<MarketItem> items = marketService.getActiveListings(rarity);
         context.bot().sendMessage(marketRenderer.renderMarket(
-                items, FIRST_PAGE, gameConfig.currencyEmoji(), filterCode), context.chatId());
+                items, FIRST_PAGE, currencyEmoji, filterCode), context.chatId());
     }
 }

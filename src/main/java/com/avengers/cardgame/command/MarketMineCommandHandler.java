@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.model.MarketItem;
 import com.avengers.cardgame.presentation.MarketRenderer;
 import com.avengers.cardgame.service.CommandContext;
@@ -17,25 +16,25 @@ public class MarketMineCommandHandler implements CommandHandler {
     /** Сервис рынка. */
     private final MarketService marketService;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
 
     /** Рендерер рынка. */
     private final MarketRenderer marketRenderer = new MarketRenderer();
 
     /**
      * @param marketService сервис рынка
-     * @param gameConfig    игровая конфигурация
+     * @param currencyEmoji эмодзи игровой валюты
      */
-    public MarketMineCommandHandler(MarketService marketService, GameConfig gameConfig) {
+    public MarketMineCommandHandler(MarketService marketService, String currencyEmoji) {
         this.marketService = marketService;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
     }
 
     @Override
     public void handle(CommandContext context) {
         List<MarketItem> items = marketService.getUserListings(context.userId());
         context.bot().sendMessage(
-                marketRenderer.renderUserListings(items, gameConfig.currencyEmoji()), context.chatId());
+                marketRenderer.renderUserListings(items, currencyEmoji), context.chatId());
     }
 }

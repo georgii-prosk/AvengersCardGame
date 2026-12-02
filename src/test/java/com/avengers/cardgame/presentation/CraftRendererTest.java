@@ -36,7 +36,7 @@ class CraftRendererTest {
     @Test
     @DisplayName("Формирует меню выбора редкости")
     void rendersMenu() {
-        Message message = renderer.renderMenu(50, SHARDS_EMOJI, GAME_CONFIG);
+        Message message = renderer.renderMenu(50, SHARDS_EMOJI, GAME_CONFIG.rarityConfigs());
 
         Assertions.assertEquals("🔨 Выбери редкость для крафта. Твой баланс кусочков: 50 🧩.",
                 message.text());

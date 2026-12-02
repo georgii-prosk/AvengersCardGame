@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.InvalidPriceException;
 import com.avengers.cardgame.exception.NotEnoughCardsException;
@@ -27,8 +26,8 @@ public class SellConfirmCommandHandler implements CommandHandler {
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровой валюты. */
+    private final String currencyEmoji;
 
     /** Рендерер выставления лота. */
     private final SellRenderer sellRenderer = new SellRenderer();
@@ -36,13 +35,13 @@ public class SellConfirmCommandHandler implements CommandHandler {
     /**
      * @param marketService  сервис рынка
      * @param heroRepository репозиторий героев
-     * @param gameConfig     игровая конфигурация
+     * @param currencyEmoji  эмодзи игровой валюты
      */
     public SellConfirmCommandHandler(MarketService marketService, HeroRepository heroRepository,
-                                     GameConfig gameConfig) {
+                                     String currencyEmoji) {
         this.marketService = marketService;
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.currencyEmoji = currencyEmoji;
     }
 
     @Override
@@ -63,12 +62,12 @@ public class SellConfirmCommandHandler implements CommandHandler {
             MarketListing listing = marketService.createListing(context.userId(), heroId.get(), price.get());
             Hero hero = heroRepository.findById(listing.heroId()).orElse(null);
             context.bot().sendMessage(sellRenderer.renderCreated(
-                    listing, hero, gameConfig.currencyEmoji()), context.chatId());
+                    listing, hero, currencyEmoji), context.chatId());
         } catch (NotEnoughCardsException exception) {
             context.bot().sendMessage(sellRenderer.renderMissingCard(), context.chatId());
         } catch (InvalidPriceException exception) {
             context.bot().sendMessage(sellRenderer.renderInvalidPrice(
-                    exception.minPrice(), exception.maxPrice(), gameConfig.currencyEmoji()), context.chatId());
+                    exception.minPrice(), exception.maxPrice(), currencyEmoji), context.chatId());
         }
     }
 }

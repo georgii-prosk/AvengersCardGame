@@ -91,7 +91,8 @@ class CardServiceTest {
      */
     private CardService dailyService(int... scripted) {
         return new CardServiceImpl(userService, userCardRepository,
-                new FakeHeroService(List.of(ironMan, widow)), heroRepository, gameConfig,
+                new FakeHeroService(List.of(ironMan, widow)), heroRepository,
+                gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
                 new ScriptedRandom(scripted), clock);
     }
 
@@ -103,7 +104,8 @@ class CardServiceTest {
      */
     private CardService economyService(List<Hero> heroes) {
         return new CardServiceImpl(userService, userCardRepository,
-                new FakeHeroService(heroes), heroRepository, gameConfig,
+                new FakeHeroService(heroes), heroRepository,
+                gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
                 new ScriptedRandom(0), clock);
     }
 

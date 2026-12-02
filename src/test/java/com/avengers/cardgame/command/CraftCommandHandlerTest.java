@@ -45,7 +45,7 @@ class CraftCommandHandlerTest {
         InMemoryUserRepository userRepository = new InMemoryUserRepository();
         userService = new UserServiceImpl(userRepository);
         bot = new FakeBot();
-        handler = new CraftCommandHandler(userService, gameConfig);
+        handler = new CraftCommandHandler(userService, gameConfig.shardsEmoji(), gameConfig.rarityConfigs());
         userRepository.save(User.of(USER_ID, PlayerName.of("Tony"), null,
                 0, 50, 0, LocalDateTime.now(), LocalDateTime.now()));
     }
@@ -94,8 +94,9 @@ class CraftCommandHandlerTest {
     @Test
     @DisplayName("Показывает эмодзи кусочков из конфигурации")
     void showsConfiguredShardsEmoji() throws Exception {
+        GameConfig customConfig = new TestGameConfig().withCurrency("Гири", "🪙", "⭐");
         handler = new CraftCommandHandler(userService,
-                new TestGameConfig().withCurrency("Гири", "🪙", "⭐"));
+                customConfig.shardsEmoji(), customConfig.rarityConfigs());
 
         handler.handle(context());
 

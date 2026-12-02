@@ -1,7 +1,6 @@
 package com.avengers.cardgame.scheduler;
 
 import com.avengers.cardgame.bot.Bot;
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.repository.UserRepository;
@@ -10,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,26 +27,26 @@ public class DailyNotificationTask implements Runnable {
     private final UserRepository userRepository;
     /** Бот для отправки сообщений. */
     private final Bot bot;
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Время ожидания между командами /daily. */
+    private final Duration dailyCooldown;
     /** Часы для получения текущего времени. */
     private final Clock clock;
 
     /**
      * @param userRepository репозиторий для поиска пользователей
      * @param bot            бот для отправки сообщений
-     * @param gameConfig     конфигурация для расчета времени кулдауна
+     * @param dailyCooldown  время ожидания между командами /daily
      * @param clock          часы для получения текущего времени
      */
     public DailyNotificationTask(
             UserRepository userRepository,
             Bot bot,
-            GameConfig gameConfig,
+            Duration dailyCooldown,
             Clock clock
     ) {
         this.userRepository = userRepository;
         this.bot = bot;
-        this.gameConfig = gameConfig;
+        this.dailyCooldown = dailyCooldown;
         this.clock = clock;
     }
 
@@ -66,7 +66,7 @@ public class DailyNotificationTask implements Runnable {
      */
     private void notifyUsers() throws UserNotFoundException {
         LocalDateTime now = LocalDateTime.now(clock);
-        LocalDateTime threshold = now.minus(gameConfig.dailyCooldown());
+        LocalDateTime threshold = now.minus(dailyCooldown);
 
         List<User> users = userRepository.findUsersToNotify(threshold);
 

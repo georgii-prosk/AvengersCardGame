@@ -1,6 +1,5 @@
 package com.avengers.cardgame.command;
 
-import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.presentation.DisassembleRenderer;
 import com.avengers.cardgame.presentation.InventoryItem;
 import com.avengers.cardgame.presentation.InventoryLoader;
@@ -21,8 +20,8 @@ public class DisassemblePageCommandHandler implements CommandHandler {
     /** Загрузчик коллекции карточек. */
     private final InventoryLoader inventoryLoader;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Эмодзи игровых кусочков. */
+    private final String shardsEmoji;
 
     /** Рендерер разбора карточек. */
     private final DisassembleRenderer disassembleRenderer = new DisassembleRenderer();
@@ -30,12 +29,12 @@ public class DisassemblePageCommandHandler implements CommandHandler {
     /**
      * @param userCardRepository репозиторий карточек пользователей
      * @param heroRepository     репозиторий героев
-     * @param gameConfig         игровая конфигурация
+     * @param shardsEmoji        эмодзи игровых кусочков
      */
     public DisassemblePageCommandHandler(UserCardRepository userCardRepository, HeroRepository heroRepository,
-                                         GameConfig gameConfig) {
+                                         String shardsEmoji) {
         this.inventoryLoader = new InventoryLoader(userCardRepository, heroRepository);
-        this.gameConfig = gameConfig;
+        this.shardsEmoji = shardsEmoji;
     }
 
     @Override
@@ -47,7 +46,7 @@ public class DisassemblePageCommandHandler implements CommandHandler {
         }
         List<InventoryItem> items = inventoryLoader.loadAndSortItems(context.userId());
         context.bot().sendMessage(
-                disassembleRenderer.renderSelection(items, page.get(), gameConfig.shardsEmoji()),
+                disassembleRenderer.renderSelection(items, page.get(), shardsEmoji),
                 context.chatId());
     }
 }

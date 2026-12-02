@@ -53,7 +53,7 @@ class MarketMineCommandHandlerTest {
     void setUp() {
         marketService = new FakeMarketService();
         bot = new FakeBot();
-        handler = new MarketMineCommandHandler(marketService, GAME_CONFIG);
+        handler = new MarketMineCommandHandler(marketService, GAME_CONFIG.currencyEmoji());
     }
 
     /**

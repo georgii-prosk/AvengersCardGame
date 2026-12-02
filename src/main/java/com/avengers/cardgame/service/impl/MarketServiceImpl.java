@@ -1,6 +1,6 @@
 package com.avengers.cardgame.service.impl;
 
-import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.dto.PurchaseResult;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.exception.InvalidPriceException;
@@ -20,6 +20,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -39,21 +40,27 @@ public class MarketServiceImpl implements MarketService {
     /** Репозиторий героев. */
     private final HeroRepository heroRepository;
 
-    /** Игровая конфигурация. */
-    private final GameConfig gameConfig;
+    /** Комиссия рынка в процентах. */
+    private final int marketCommissionPercent;
+
+    /** Экономические параметры редкостей. */
+    private final Map<HeroRarity, RarityConfig> rarityConfigs;
 
     /**
-     * @param userRepository   репозиторий пользователей
-     * @param marketRepository репозиторий рынка
-     * @param heroRepository   репозиторий героев
-     * @param gameConfig       игровая конфигурация
+     * @param userRepository          репозиторий пользователей
+     * @param marketRepository        репозиторий рынка
+     * @param heroRepository          репозиторий героев
+     * @param marketCommissionPercent комиссия рынка в процентах
+     * @param rarityConfigs           экономические параметры редкостей
      */
     public MarketServiceImpl(UserRepository userRepository, MarketRepository marketRepository,
-                             HeroRepository heroRepository, GameConfig gameConfig) {
+                             HeroRepository heroRepository, int marketCommissionPercent,
+                             Map<HeroRarity, RarityConfig> rarityConfigs) {
         this.userRepository = userRepository;
         this.marketRepository = marketRepository;
         this.heroRepository = heroRepository;
-        this.gameConfig = gameConfig;
+        this.marketCommissionPercent = marketCommissionPercent;
+        this.rarityConfigs = rarityConfigs;
     }
 
     @Override
@@ -72,7 +79,7 @@ public class MarketServiceImpl implements MarketService {
         if (listing.sellerId() == buyerId) {
             throw new OwnListingException(listingId);
         }
-        int commission = listing.price() * gameConfig.marketCommissionPercent() / 100;
+        int commission = listing.price() * marketCommissionPercent / 100;
         int sellerAmount = listing.price() - commission;
 
         MarketListing deleted = marketRepository.buy(buyerId, listingId, sellerAmount);
@@ -127,7 +134,10 @@ public class MarketServiceImpl implements MarketService {
      * @throws InvalidPriceException если цена вне допустимого диапазона
      */
     private void validatePrice(int price, HeroRarity rarity) throws InvalidPriceException {
-        GameConfig.RarityConfig rarityConfig = gameConfig.rarity(rarity);
+        RarityConfig rarityConfig = rarityConfigs.get(rarity);
+        if (rarityConfig == null) {
+            throw new IllegalStateException("Missing rarity config for " + rarity);
+        }
         if (price < rarityConfig.minPrice() || price > rarityConfig.maxPrice()) {
             throw new InvalidPriceException(price, rarityConfig.minPrice(), rarityConfig.maxPrice());
         }

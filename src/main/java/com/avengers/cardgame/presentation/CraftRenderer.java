@@ -1,6 +1,6 @@
 package com.avengers.cardgame.presentation;
 
-import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.messaging.Button;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Формирует сообщения крафта карточек.
@@ -33,19 +34,24 @@ public class CraftRenderer {
     /**
      * Формирует меню выбора редкости для крафта.
      *
-     * @param shards      баланс кусочков игрока
-     * @param shardsEmoji эмодзи игровых кусочков
-     * @param gameConfig  игровая конфигурация
+     * @param shards        баланс кусочков игрока
+     * @param shardsEmoji   эмодзи игровых кусочков
+     * @param rarityConfigs экономические параметры редкостей
      * @return сообщение с меню выбора редкости
      */
-    public Message renderMenu(int shards, @NotNull String shardsEmoji, @NotNull GameConfig gameConfig) {
+    public Message renderMenu(int shards, @NotNull String shardsEmoji,
+                              @NotNull Map<HeroRarity, RarityConfig> rarityConfigs) {
         String text = HEADER_TEMPLATE.formatted(shards, shardsEmoji);
         List<List<Button>> rows = new ArrayList<>();
         List<Button> currentRow = new ArrayList<>();
         for (HeroRarity rarity : HeroRarity.values()) {
+            RarityConfig rarityConfig = rarityConfigs.get(rarity);
+            if (rarityConfig == null) {
+                throw new IllegalStateException("Missing rarity config for " + rarity);
+            }
             currentRow.add(new Button(RARITY_BUTTON_TEMPLATE.formatted(
                     heroRenderer.emoji(rarity), heroRenderer.title(rarity),
-                    gameConfig.rarity(rarity).craftCost(), shardsEmoji),
+                    rarityConfig.craftCost(), shardsEmoji),
                     CommandNames.CRAFT_MAKE + " " + rarity.name()));
             if (currentRow.size() == BUTTONS_PER_ROW) {
                 rows.add(currentRow);

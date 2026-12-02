@@ -75,7 +75,8 @@ class MarketServiceTest {
         heroRepository.save(COMMON_HERO);
         heroRepository.save(EPIC_HERO);
         marketRepository = new InMemoryMarketRepository(userRepository, userCardRepository);
-        marketService = new MarketServiceImpl(userRepository, marketRepository, heroRepository, gameConfig);
+        marketService = new MarketServiceImpl(userRepository, marketRepository, heroRepository,
+                gameConfig.marketCommissionPercent(), gameConfig.rarityConfigs());
     }
 
     /**
@@ -198,7 +199,7 @@ class MarketServiceTest {
     void buysListingWithConfiguredCommission() throws Exception {
         GameConfig customConfig = new TestGameConfig().withCommission(10);
         MarketService customService = new MarketServiceImpl(userRepository, marketRepository,
-                heroRepository, customConfig);
+                heroRepository, customConfig.marketCommissionPercent(), customConfig.rarityConfigs());
         registerUser(BUYER_ID, 150);
         registerUser(SELLER_ID, 0);
         MarketListing listing = saveListing(SELLER_ID, COMMON_HERO.id(), 100);
