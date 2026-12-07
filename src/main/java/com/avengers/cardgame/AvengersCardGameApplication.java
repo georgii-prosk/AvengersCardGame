@@ -18,25 +18,32 @@ import com.avengers.cardgame.dialog.InMemoryDialogSessionStore;
 import com.avengers.cardgame.exception.ConfigurationException;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.MarketRepository;
+import com.avengers.cardgame.repository.PromoRepository;
 import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.repository.UserRepository;
 import com.avengers.cardgame.repository.impl.PostgresMarketRepository;
+import com.avengers.cardgame.repository.impl.PostgresPromoRepository;
 import com.avengers.cardgame.repository.impl.PostgresUserCardRepository;
 import com.avengers.cardgame.repository.impl.PostgresUserRepository;
 import com.avengers.cardgame.service.CardService;
+import com.avengers.cardgame.service.AdminAccess;
 import com.avengers.cardgame.service.HeroService;
 import com.avengers.cardgame.service.MarketService;
+import com.avengers.cardgame.service.PromoDraftService;
+import com.avengers.cardgame.service.PromoService;
 import com.avengers.cardgame.service.UserService;
 import com.avengers.cardgame.service.impl.CardServiceImpl;
+import com.avengers.cardgame.service.impl.ConfigAdminAccess;
 import com.avengers.cardgame.service.impl.HeroServiceImpl;
 import com.avengers.cardgame.service.impl.MarketServiceImpl;
+import com.avengers.cardgame.service.impl.PromoDraftServiceImpl;
+import com.avengers.cardgame.service.impl.PromoServiceImpl;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
 import java.security.SecureRandom;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -77,6 +84,7 @@ public class AvengersCardGameApplication {
         HeroRepository heroRepository = new InMemoryHeroRepository();
         UserCardRepository userCardRepository = new PostgresUserCardRepository(connectionFactory);
         MarketRepository marketRepository = new PostgresMarketRepository(connectionFactory);
+        PromoRepository promoRepository = new PostgresPromoRepository(connectionFactory);
 
         // 4. Создание сервисов
         UserService userService = new UserServiceImpl(userRepository);
@@ -86,14 +94,20 @@ public class AvengersCardGameApplication {
                 new Random(), Clock.systemUTC());
         MarketService marketService = new MarketServiceImpl(userRepository, marketRepository,
                 heroRepository, gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
+        PromoService promoService = new PromoServiceImpl(
+                promoRepository, heroService, Clock.systemUTC());
+        PromoDraftService promoDraftService = new PromoDraftServiceImpl(
+                promoService, gameConfig.promo());
+        AdminAccess adminAccess = new ConfigAdminAccess(config.adminIds());
 
         // 5. Настройка обработки команд
         CommandMessages commandMessages = new CommandMessages();
         CallbackCodec callbackCodec = new CallbackCodec();
         TokenGenerator tokenGenerator = new RandomTokenGenerator(new SecureRandom());
         CommandRegistration registration = new CommandRegistration(
-                userService, cardService, marketService, userCardRepository, heroRepository,
-                gameConfig, tokenGenerator, callbackCodec, Clock.systemUTC(), commandMessages);
+                userService, cardService, marketService, promoService, promoDraftService,
+                adminAccess, userCardRepository, heroRepository, gameConfig,
+                tokenGenerator, callbackCodec, commandMessages);
         CommandRegistry registry = registration.registry();
 
         DialogService dialogService = new DialogService(
@@ -102,7 +116,7 @@ public class AvengersCardGameApplication {
                 callbackCodec,
                 commandMessages,
                 Clock.systemUTC(),
-                Duration.ofMinutes(30)
+                gameConfig.dialogTtl()
         );
         TelegramBot bot = new TelegramBot(config.botToken(), dialogService);
 
@@ -114,6 +128,7 @@ public class AvengersCardGameApplication {
         );
 
         taskScheduler.scheduleWithFixedDelay(dailyNotificationTask, gameConfig.notificationInterval());
+        taskScheduler.scheduleWithFixedDelay(dialogService::cleanupExpired, gameConfig.dialogTtl());
 
         // Корректная остановка планировщика при выключении приложения
         Runtime.getRuntime().addShutdownHook(

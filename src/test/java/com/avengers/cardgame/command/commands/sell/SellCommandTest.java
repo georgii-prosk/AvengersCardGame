@@ -14,6 +14,7 @@ import com.avengers.cardgame.fakes.FakeMarketService;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
+import com.avengers.cardgame.messaging.Button;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.MarketListing;
@@ -23,13 +24,13 @@ import com.avengers.cardgame.presentation.InventoryLoader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -41,9 +42,14 @@ class SellCommandTest {
     private static final long CHAT_ID = 10L;
     private static final long HERO_ID = 5L;
 
-    private final Clock clock = Clock.fixed(
-            Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
-    private final TokenGenerator tokens = () -> "token123";
+    private final TokenGenerator tokens = new TokenGenerator() {
+        private int counter;
+
+        @Override
+        public String next() {
+            return "token" + (++counter);
+        }
+    };
     private final CallbackCodec codec = new CallbackCodec();
     private final CommandMessages messages = new CommandMessages();
     private final GameConfig gameConfig = new TestGameConfig().defaultConfig();
@@ -67,18 +73,27 @@ class SellCommandTest {
         SellCommand command = new SellCommand(
                 market, heroes, new InventoryLoader(cards, heroes),
                 gameConfig.rarityConfigs(), gameConfig.currencyEmoji(),
-                gameConfig.marketCommission().percent(), tokens, codec, clock, messages);
+                gameConfig.marketCommission().percent(), tokens, codec, messages);
 
         CommandStart start = command.start(context(), List.of());
         CommandContext ctx = context();
+        String firstToken = start.activeCommand().orElseThrow().token();
+
         CommandOutcome afterPick = start.activeCommand().orElseThrow().handle(
-                ctx, callback(start, "pick", Long.toString(HERO_ID)));
+                ctx, callback(firstToken, "pick", Long.toString(HERO_ID)));
         assertTrue(afterPick.next().isPresent());
+        String secondToken = afterPick.next().orElseThrow().token();
+        assertNotEquals(firstToken, secondToken);
+        assertEquals(secondToken, issuedToken(afterPick, "price"));
 
         CommandOutcome afterPrice = afterPick.next().orElseThrow().handle(
-                ctx, callback(start, "price", Long.toString(HERO_ID), "100"));
+                ctx, callback(secondToken, "price", Long.toString(HERO_ID), "100"));
+        String thirdToken = afterPrice.next().orElseThrow().token();
+        assertNotEquals(secondToken, thirdToken);
+        assertEquals(thirdToken, issuedToken(afterPrice, "confirm"));
+
         CommandOutcome afterConfirm = afterPrice.next().orElseThrow().handle(
-                ctx, callback(start, "confirm", Long.toString(HERO_ID), "100"));
+                ctx, callback(thirdToken, "confirm", Long.toString(HERO_ID), "100"));
 
         assertTrue(afterConfirm.next().isEmpty());
         assertEquals("✅ Лот #1 создан: ⚪ Pepper [Обычная] за 100 💎.",
@@ -89,10 +104,23 @@ class SellCommandTest {
         return new CommandContext(USER_ID, CHAT_ID, "Seller");
     }
 
-    private UserInput callback(CommandStart start, String action, String... args) {
-        String token = start.activeCommand().orElseThrow().token();
+    private UserInput callback(String token, String action, String... args) {
         String raw = codec.encode(token, action, args);
         CallbackData data = codec.decode(raw).orElseThrow();
-        return new UserInput(UserInput.Source.CALLBACK, raw, java.util.Optional.of(data));
+        return new UserInput(UserInput.Source.CALLBACK, raw, Optional.of(data));
+    }
+
+    private String issuedToken(CommandOutcome outcome, String action) {
+        return outcome.effects().stream()
+                .flatMap(outgoing -> outgoing.message().buttons().stream())
+                .flatMap(List::stream)
+                .map(Button::callbackData)
+                .filter(Objects::nonNull)
+                .map(codec::decode)
+                .flatMap(Optional::stream)
+                .filter(data -> action.equals(data.action()))
+                .map(CallbackData::token)
+                .findFirst()
+                .orElseThrow();
     }
 }

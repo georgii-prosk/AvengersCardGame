@@ -5,8 +5,6 @@ import com.avengers.cardgame.dfa.TransitionResult;
 import com.avengers.cardgame.exception.AppException;
 import com.avengers.cardgame.messaging.Outgoing;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,41 +14,35 @@ import java.util.Optional;
 final class CommandSession<S, E, D> implements ActiveCommand {
 
     private final String token;
-    private final long userId;
     private final String name;
     private final StateMachine<S, E, D, CommandRuntime, Outgoing> machine;
     private final S state;
     private final D data;
     private final EventParser<S, E, D> parser;
     private final CallbackCodec callbackCodec;
-    private final Clock clock;
+    private final TokenGenerator tokenGenerator;
     private final StatefulCommand<S, E, D> owner;
-    private final Instant updatedAt;
 
     CommandSession(
             String token,
-            long userId,
             String name,
             StateMachine<S, E, D, CommandRuntime, Outgoing> machine,
             S state,
             D data,
             EventParser<S, E, D> parser,
             CallbackCodec callbackCodec,
-            Clock clock,
-            StatefulCommand<S, E, D> owner,
-            Instant updatedAt
+            TokenGenerator tokenGenerator,
+            StatefulCommand<S, E, D> owner
     ) {
         this.token = token;
-        this.userId = userId;
         this.name = name;
         this.machine = machine;
         this.state = state;
         this.data = data;
         this.parser = parser;
         this.callbackCodec = callbackCodec;
-        this.clock = clock;
+        this.tokenGenerator = tokenGenerator;
         this.owner = owner;
-        this.updatedAt = updatedAt;
     }
 
     @Override
@@ -59,45 +51,31 @@ final class CommandSession<S, E, D> implements ActiveCommand {
     }
 
     @Override
-    public long userId() {
-        return userId;
-    }
-
-    @Override
     public String name() {
         return name;
     }
 
-    @Override
-    public Instant updatedAt() {
-        return updatedAt;
-    }
-
-    public S state() {
-        return state;
-    }
-
-    public D data() {
-        return data;
-    }
-
-    public FlowCallbacks callbacks() {
-        return new FlowCallbacks(callbackCodec, token);
+    private FlowCallbacks callbacks(String sessionToken) {
+        return new FlowCallbacks(callbackCodec, sessionToken);
     }
 
     @Override
     public CommandOutcome handle(CommandContext ctx, UserInput input) throws AppException {
+        String nextToken = tokenGenerator.next();
+        CommandRuntime runtime = new CommandRuntime(ctx, callbacks(nextToken));
+
         Optional<E> event = parser.parse(state, data, input);
-        CommandRuntime runtime = new CommandRuntime(ctx, callbacks());
         if (event.isEmpty()) {
-            return new CommandOutcome(Optional.of(this),
+            return new CommandOutcome(
+                    Optional.of(nextSession(nextToken, state, data)),
                     owner.unparsable(state, data, runtime));
         }
 
         Optional<TransitionResult<S, D, Outgoing>> transition =
                 machine.fire(state, data, event.get(), runtime);
         if (transition.isEmpty()) {
-            return new CommandOutcome(Optional.of(this),
+            return new CommandOutcome(
+                    Optional.of(nextSession(nextToken, state, data)),
                     owner.actionUnavailable(ctx));
         }
 
@@ -106,20 +84,22 @@ final class CommandSession<S, E, D> implements ActiveCommand {
             return new CommandOutcome(Optional.empty(), result.effects());
         }
 
-        CommandSession<S, E, D> next = new CommandSession<>(
-                token,
-                userId,
+        return new CommandOutcome(
+                Optional.of(nextSession(nextToken, result.nextState().get(), result.data())),
+                result.effects());
+    }
+
+    private CommandSession<S, E, D> nextSession(String nextToken, S nextState, D nextData) {
+        return new CommandSession<>(
+                nextToken,
                 name,
                 machine,
-                result.nextState().get(),
-                result.data(),
+                nextState,
+                nextData,
                 parser,
                 callbackCodec,
-                clock,
-                owner,
-                clock.instant()
-        );
-        return new CommandOutcome(Optional.of(next), result.effects());
+                tokenGenerator,
+                owner);
     }
 
     @Override

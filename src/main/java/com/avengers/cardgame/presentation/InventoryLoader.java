@@ -58,17 +58,6 @@ public class InventoryLoader {
     }
 
     /**
-     * Считает количество копий указанного героя в коллекции пользователя.
-     *
-     * @param userId идентификатор пользователя
-     * @param heroId идентификатор героя
-     * @return количество копий
-     */
-    public int countCards(long userId, long heroId) {
-        return userCardRepository.countByUserIdAndHeroId(userId, heroId);
-    }
-
-    /**
      * Ищет карточку героя в коллекции пользователя.
      *
      * @param userId идентификатор пользователя

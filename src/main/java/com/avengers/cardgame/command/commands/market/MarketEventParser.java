@@ -21,10 +21,10 @@ public final class MarketEventParser
         if (input.source() == UserInput.Source.CALLBACK) {
             CallbackData callback = input.callback().orElseThrow();
             return switch (callback.action()) {
-                case "page" -> argument(callback.args(), 0)
+                case "page" -> argument(callback.args())
                         .flatMap(filter -> secondInt(callback.args())
                                 .map(page -> new MarketEvent.Page(filter, page)));
-                case "filter" -> argument(callback.args(), 0).map(MarketEvent.Filter::new);
+                case "filter" -> argument(callback.args()).map(MarketEvent.Filter::new);
                 case "mine" -> Optional.of(new MarketEvent.Mine());
                 case "back" -> Optional.of(new MarketEvent.Back());
                 case "cancel" -> Optional.of(new MarketEvent.Cancel());
@@ -64,8 +64,8 @@ public final class MarketEventParser
         return Optional.empty();
     }
 
-    private Optional<String> argument(List<String> args, int index) {
-        return args.size() <= index ? Optional.empty() : Optional.of(args.get(index));
+    private Optional<String> argument(List<String> args) {
+        return args.isEmpty() ? Optional.empty() : Optional.of(args.getFirst());
     }
 
     private Optional<Integer> secondInt(List<String> args) {

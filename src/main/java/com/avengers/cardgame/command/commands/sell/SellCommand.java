@@ -6,9 +6,11 @@ import com.avengers.cardgame.command.CallbackCodec;
 import com.avengers.cardgame.command.CommandMessages;
 import com.avengers.cardgame.command.CommandName;
 import com.avengers.cardgame.command.CommandRuntime;
+import com.avengers.cardgame.command.EventParser;
 import com.avengers.cardgame.command.StatefulCommand;
 import com.avengers.cardgame.command.TokenGenerator;
 import com.avengers.cardgame.config.RarityConfig;
+import com.avengers.cardgame.dfa.StateMachine;
 import com.avengers.cardgame.messaging.Outgoing;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
@@ -16,7 +18,6 @@ import com.avengers.cardgame.presentation.InventoryLoader;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.service.MarketService;
 
-import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
 
@@ -26,6 +27,8 @@ import java.util.Optional;
 public final class SellCommand extends StatefulCommand<SellState, SellEvent, SellData> {
 
     private final SellPresenter presenter;
+    private final StateMachine<SellState, SellEvent, SellData, CommandRuntime, Outgoing> machine;
+    private final EventParser<SellState, SellEvent, SellData> parser;
 
     public SellCommand(
             MarketService marketService,
@@ -36,16 +39,25 @@ public final class SellCommand extends StatefulCommand<SellState, SellEvent, Sel
             int commissionPercent,
             TokenGenerator tokenGenerator,
             CallbackCodec callbackCodec,
-            Clock clock,
             CommandMessages messages
     ) {
         super(new CommandName("/sell"), "выставить карточку на продажу.",
-                tokenGenerator, callbackCodec, clock, messages);
+                tokenGenerator, callbackCodec, messages);
         this.presenter = new SellPresenter(
                 inventoryLoader, rarityConfigs, currencyEmoji, commissionPercent);
-        initialize(
-                new SellTransitions(marketService, heroRepository, presenter, messages).build(),
-                new SellEventParser());
+        this.machine = new SellTransitions(
+                marketService, heroRepository, presenter, messages).build();
+        this.parser = new SellEventParser();
+    }
+
+    @Override
+    protected StateMachine<SellState, SellEvent, SellData, CommandRuntime, Outgoing> machine() {
+        return machine;
+    }
+
+    @Override
+    protected EventParser<SellState, SellEvent, SellData> parser() {
+        return parser;
     }
 
     @Override

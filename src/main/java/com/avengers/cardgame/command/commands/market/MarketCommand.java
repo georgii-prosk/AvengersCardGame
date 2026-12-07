@@ -6,15 +6,15 @@ import com.avengers.cardgame.command.CallbackCodec;
 import com.avengers.cardgame.command.CommandMessages;
 import com.avengers.cardgame.command.CommandName;
 import com.avengers.cardgame.command.CommandRuntime;
+import com.avengers.cardgame.command.EventParser;
 import com.avengers.cardgame.command.StatefulCommand;
 import com.avengers.cardgame.command.TokenGenerator;
+import com.avengers.cardgame.dfa.StateMachine;
 import com.avengers.cardgame.messaging.Outgoing;
 import com.avengers.cardgame.presentation.MarketRenderer;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.service.MarketService;
 import com.avengers.cardgame.service.UserService;
-
-import java.time.Clock;
 
 /**
  * Команда /market: просмотр, фильтры, свои лоты, покупка и снятие.
@@ -23,6 +23,8 @@ public final class MarketCommand extends StatefulCommand<
         MarketState, MarketEvent, MarketData> {
 
     private final MarketPresenter presenter;
+    private final StateMachine<MarketState, MarketEvent, MarketData, CommandRuntime, Outgoing> machine;
+    private final EventParser<MarketState, MarketEvent, MarketData> parser;
 
     public MarketCommand(
             MarketService marketService,
@@ -32,16 +34,24 @@ public final class MarketCommand extends StatefulCommand<
             int commissionPercent,
             TokenGenerator tokenGenerator,
             CallbackCodec callbackCodec,
-            Clock clock,
             CommandMessages messages
     ) {
         super(new CommandName("/market"), "открыть рынок лотов.",
-                tokenGenerator, callbackCodec, clock, messages);
+                tokenGenerator, callbackCodec, messages);
         this.presenter = new MarketPresenter(marketService, currencyEmoji, commissionPercent);
-        initialize(
-                new MarketTransitions(
-                        marketService, heroRepository, userService, presenter, messages).build(),
-                new MarketEventParser());
+        this.machine = new MarketTransitions(
+                marketService, heroRepository, userService, presenter, messages).build();
+        this.parser = new MarketEventParser();
+    }
+
+    @Override
+    protected StateMachine<MarketState, MarketEvent, MarketData, CommandRuntime, Outgoing> machine() {
+        return machine;
+    }
+
+    @Override
+    protected EventParser<MarketState, MarketEvent, MarketData> parser() {
+        return parser;
     }
 
     @Override

@@ -171,6 +171,25 @@ class EnvironmentConfigReaderTest {
     }
 
     @Test
+    @DisplayName("Использует TTL диалога по умолчанию, если переменная не задана")
+    void usesDefaultDialogTtlWhenNotSet() throws ConfigurationException {
+        AppConfig config = readerWith(validEnv()).read();
+
+        Assertions.assertEquals(Duration.ofMinutes(30), config.game().dialogTtl());
+    }
+
+    @Test
+    @DisplayName("Читает настраиваемый TTL диалога")
+    void readsCustomDialogTtl() throws ConfigurationException {
+        Map<String, String> env = validEnv();
+        env.put("DIALOG_TTL_MINUTES", "5");
+
+        AppConfig config = readerWith(env).read();
+
+        Assertions.assertEquals(Duration.ofMinutes(5), config.game().dialogTtl());
+    }
+
+    @Test
     @DisplayName("Использует валюту по умолчанию, если переменные не заданы")
     void usesDefaultCurrencyWhenNotSet() throws ConfigurationException {
         AppConfig config = readerWith(validEnv()).read();

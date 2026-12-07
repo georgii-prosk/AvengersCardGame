@@ -349,7 +349,7 @@ class MarketServiceTest {
      */
     @Test
     @DisplayName("Возвращает лот по идентификатору")
-    void returnsListingById() throws Exception {
+    void returnsListingById() {
         MarketListing listing = saveListing(SELLER_ID, COMMON_HERO.id(), 100);
 
         MarketItemView item = marketService.getListing(listing.id()).orElseThrow();

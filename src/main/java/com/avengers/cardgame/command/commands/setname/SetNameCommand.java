@@ -6,6 +6,7 @@ import com.avengers.cardgame.command.CallbackCodec;
 import com.avengers.cardgame.command.CommandMessages;
 import com.avengers.cardgame.command.CommandName;
 import com.avengers.cardgame.command.CommandRuntime;
+import com.avengers.cardgame.command.EventParser;
 import com.avengers.cardgame.command.StatefulCommand;
 import com.avengers.cardgame.command.TokenGenerator;
 import com.avengers.cardgame.command.UserInput;
@@ -19,7 +20,6 @@ import com.avengers.cardgame.messaging.Outgoing;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.service.UserService;
 
-import java.time.Clock;
 import java.util.Optional;
 
 /**
@@ -43,18 +43,30 @@ public final class SetNameCommand extends StatefulCommand<
     private final String errorText = "Вы ввели некорректное имя. "
             + "Допустимо использовать до 128 символов латиницей.";
     private final String successPrefix = "Вы сменили отображаемое имя на ";
+    private final StateMachine<State, Event, Data, CommandRuntime, Outgoing> machine;
+    private final EventParser<State, Event, Data> parser;
 
     public SetNameCommand(
             UserService userService,
             TokenGenerator tokenGenerator,
             CallbackCodec callbackCodec,
-            Clock clock,
             CommandMessages messages
     ) {
         super(new CommandName("/setname"), "сменить отображаемое имя.",
-                tokenGenerator, callbackCodec, clock, messages);
+                tokenGenerator, callbackCodec, messages);
         this.userService = userService;
-        initialize(buildMachine(), (state, data, input) -> parse(input));
+        this.machine = buildMachine();
+        this.parser = (state, data, input) -> parse(input);
+    }
+
+    @Override
+    protected StateMachine<State, Event, Data, CommandRuntime, Outgoing> machine() {
+        return machine;
+    }
+
+    @Override
+    protected EventParser<State, Event, Data> parser() {
+        return parser;
     }
 
     private StateMachine<State, Event, Data, CommandRuntime, Outgoing> buildMachine() {

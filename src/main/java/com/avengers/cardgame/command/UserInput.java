@@ -1,7 +1,6 @@
 package com.avengers.cardgame.command;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -31,19 +30,6 @@ public record UserInput(
 
     public UserInput(Source source, String raw) {
         this(source, raw, Optional.empty());
-    }
-
-    /**
-     * Возвращает первый токен текстового ввода в нижнем регистре.
-     */
-    public String firstToken() {
-        String trimmed = raw.trim();
-        if (trimmed.isEmpty()) {
-            return "";
-        }
-        int space = trimmed.indexOf(' ');
-        String token = space < 0 ? trimmed : trimmed.substring(0, space);
-        return token.toLowerCase(Locale.ROOT);
     }
 
     /**

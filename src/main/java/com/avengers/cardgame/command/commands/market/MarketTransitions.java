@@ -154,8 +154,8 @@ public final class MarketTransitions {
                     presenter.insufficientFunds(
                             exception.required(), exception.available(), runtime));
         } catch (ListingUnavailableException | OwnListingException exception) {
-            List<Outgoing> effects = new ArrayList<>();
-            effects.addAll(presenter.listingUnavailable(runtime));
+            List<Outgoing> effects = new ArrayList<>(
+                    presenter.listingUnavailable(runtime));
             MarketData browsing = data.withListing(null);
             effects.addAll(presenter.market(browsing, runtime));
             return new TransitionResult<>(

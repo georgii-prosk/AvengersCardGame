@@ -26,9 +26,6 @@ class StateMachineTest {
 
         record Stop() implements Event {
         }
-
-        record Unknown() implements Event {
-        }
     }
 
     private StateMachine<State, Event, String, Void, String> machine() {

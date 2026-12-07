@@ -6,16 +6,17 @@ import com.avengers.cardgame.command.CallbackCodec;
 import com.avengers.cardgame.command.CommandMessages;
 import com.avengers.cardgame.command.CommandName;
 import com.avengers.cardgame.command.CommandRuntime;
+import com.avengers.cardgame.command.EventParser;
 import com.avengers.cardgame.command.StatefulCommand;
 import com.avengers.cardgame.command.TokenGenerator;
 import com.avengers.cardgame.config.RarityConfig;
+import com.avengers.cardgame.dfa.StateMachine;
 import com.avengers.cardgame.messaging.Outgoing;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.presentation.InventoryLoader;
 import com.avengers.cardgame.service.CardService;
 
-import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
 
@@ -26,6 +27,9 @@ public final class DisassembleCommand extends StatefulCommand<
         DisassembleState, DisassembleEvent, DisassembleData> {
 
     private final DisassemblePresenter presenter;
+    private final StateMachine<DisassembleState, DisassembleEvent, DisassembleData,
+            CommandRuntime, Outgoing> machine;
+    private final EventParser<DisassembleState, DisassembleEvent, DisassembleData> parser;
 
     public DisassembleCommand(
             CardService cardService,
@@ -34,16 +38,25 @@ public final class DisassembleCommand extends StatefulCommand<
             Map<HeroRarity, RarityConfig> rarityConfigs,
             TokenGenerator tokenGenerator,
             CallbackCodec callbackCodec,
-            Clock clock,
             CommandMessages messages
     ) {
         super(new CommandName("/disassemble"), "разобрать карточки на кусочки.",
-                tokenGenerator, callbackCodec, clock, messages);
+                tokenGenerator, callbackCodec, messages);
         this.presenter = new DisassemblePresenter(
                 inventoryLoader, rarityConfigs, shardsEmoji);
-        initialize(
-                new DisassembleTransitions(cardService, presenter, messages).build(),
-                new DisassembleEventParser());
+        this.machine = new DisassembleTransitions(cardService, presenter, messages).build();
+        this.parser = new DisassembleEventParser();
+    }
+
+    @Override
+    protected StateMachine<DisassembleState, DisassembleEvent, DisassembleData,
+            CommandRuntime, Outgoing> machine() {
+        return machine;
+    }
+
+    @Override
+    protected EventParser<DisassembleState, DisassembleEvent, DisassembleData> parser() {
+        return parser;
     }
 
     @Override

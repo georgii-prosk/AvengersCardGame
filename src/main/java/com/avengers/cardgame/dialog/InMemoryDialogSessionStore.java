@@ -30,7 +30,10 @@ public final class InMemoryDialogSessionStore implements DialogSessionStore {
 
     @Override
     public void removeExpired(Instant now, Duration ttl) {
-        sessions.entrySet().removeIf(entry ->
-                !entry.getValue().updatedAt().plus(ttl).isAfter(now));
+        sessions.forEach((userId, session) -> {
+            if (!session.updatedAt().plus(ttl).isAfter(now)) {
+                sessions.remove(userId, session);
+            }
+        });
     }
 }

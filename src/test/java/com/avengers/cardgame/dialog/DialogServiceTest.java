@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Тесты корневого автомата диалога.
@@ -99,6 +100,81 @@ class DialogServiceTest {
         assertEquals("prompt", effects.getLast().message().text());
     }
 
+    @Test
+    @DisplayName("Просроченная сессия сообщает об истечении при вводе данных")
+    void reportsExpiredSessionForInput() {
+        InMemoryDialogSessionStore store = new InMemoryDialogSessionStore();
+        store.save(new DialogSession(
+                USER_ID,
+                DialogState.AWAITING_DATA,
+                new DialogData(new TestActive()),
+                Instant.parse("2025-12-31T23:00:00Z")));
+
+        DialogService expiredService = new DialogService(
+                new CommandRegistry(List.of(new TestCommand())),
+                store,
+                codec,
+                messages,
+                Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
+                Duration.ofMinutes(30));
+
+        List<Outgoing> effects = expiredService.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.MESSAGE, "ok"));
+
+        assertEquals(messages.sessionExpired(), effects.getFirst().message().text());
+    }
+
+    @Test
+    @DisplayName("Callback предыдущего шага отклоняется после смены токена")
+    void rejectsCallbackFromPreviousStep() {
+        DialogService rotatingService = new DialogService(
+                new CommandRegistry(List.of(new RotatingCommand())),
+                new InMemoryDialogSessionStore(),
+                codec,
+                messages,
+                Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
+                Duration.ofMinutes(30));
+
+        rotatingService.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.MESSAGE, "/rotate"));
+
+        String callback = codec.encode("token-1", "next");
+        List<Outgoing> advanced = rotatingService.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.CALLBACK, callback));
+        assertEquals("advanced", advanced.getFirst().message().text());
+
+        List<Outgoing> stale = rotatingService.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.CALLBACK, callback));
+        assertEquals(messages.sessionExpired(), stale.getFirst().message().text());
+    }
+
+    @Test
+    @DisplayName("Фоновая очистка удаляет истёкшие сессии")
+    void cleanupExpiredRemovesExpiredSessions() {
+        InMemoryDialogSessionStore store = new InMemoryDialogSessionStore();
+        long expiredUser = 2L;
+        store.save(new DialogSession(
+                expiredUser,
+                DialogState.AWAITING_COMMAND,
+                new DialogData(null),
+                Instant.parse("2025-12-31T23:00:00Z")));
+
+        DialogService cleanupService = new DialogService(
+                new CommandRegistry(List.of(new TestCommand())),
+                store,
+                codec,
+                messages,
+                Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
+                Duration.ofMinutes(30));
+
+        cleanupService.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.MESSAGE, "hello"));
+        assertTrue(store.findByUser(expiredUser).isPresent());
+
+        cleanupService.cleanupExpired();
+        assertTrue(store.findByUser(expiredUser).isEmpty());
+    }
+
     private static final class TestCommand implements Command {
 
         private final CommandName name = new CommandName("/test");
@@ -116,20 +192,60 @@ class DialogServiceTest {
         @Override
         public CommandStart start(CommandContext ctx, List<String> args) {
             return new CommandStart(
-                    Optional.of(new TestActive(ctx.userId())),
+                    Optional.of(new TestActive()),
                     List.of(new Outgoing(ctx.chatId(), new Message("prompt"))));
         }
     }
 
-    private static final class TestActive implements ActiveCommand {
+    private static final class RotatingCommand implements Command {
 
-        private final long userId;
-        private final Clock clock = Clock.fixed(
-                Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
+        private final CommandName name = new CommandName("/rotate");
 
-        private TestActive(long userId) {
-            this.userId = userId;
+        @Override
+        public CommandName name() {
+            return name;
         }
+
+        @Override
+        public String description() {
+            return "тестовая команда со сменой токена.";
+        }
+
+        @Override
+        public CommandStart start(CommandContext ctx, List<String> args) {
+            return new CommandStart(
+                    Optional.of(new RotatingActive("token-1")),
+                    List.of(new Outgoing(ctx.chatId(), new Message("prompt"))));
+        }
+    }
+
+    private record RotatingActive(String token) implements ActiveCommand {
+
+        @Override
+        public String name() {
+            return "/rotate";
+        }
+
+        @Override
+        public CommandOutcome handle(CommandContext ctx, UserInput input) {
+            return new CommandOutcome(
+                    Optional.of(new RotatingActive("token-2")),
+                    List.of(new Outgoing(ctx.chatId(), new Message("advanced"))));
+        }
+
+        @Override
+        public CommandOutcome cancel(CommandContext ctx) {
+            return new CommandOutcome(
+                    Optional.empty(),
+                    List.of(new Outgoing(ctx.chatId(), new Message(messages().cancelled()))));
+        }
+
+        private CommandMessages messages() {
+            return new CommandMessages();
+        }
+    }
+
+    private static final class TestActive implements ActiveCommand {
 
         @Override
         public String token() {
@@ -137,18 +253,8 @@ class DialogServiceTest {
         }
 
         @Override
-        public long userId() {
-            return userId;
-        }
-
-        @Override
         public String name() {
             return "/test";
-        }
-
-        @Override
-        public Instant updatedAt() {
-            return clock.instant();
         }
 
         @Override

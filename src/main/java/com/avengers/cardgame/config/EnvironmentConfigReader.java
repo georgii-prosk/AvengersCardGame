@@ -8,6 +8,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -94,11 +95,17 @@ public class EnvironmentConfigReader implements ConfigProvider {
     /** Имя переменной окружения с максимальным числом наград в промокоде. */
     private static final String PROMO_MAX_REWARDS = "PROMO_MAX_REWARDS";
 
+    /** Имя переменной окружения со временем жизни диалоговой сессии (в минутах). */
+    private static final String DIALOG_TTL_MINUTES = "DIALOG_TTL_MINUTES";
+
     /** Значение кулдауна по умолчанию (1440 минут = 24 часа). */
     private static final long DEFAULT_DAILY_COOLDOWN_MINUTES = 1440;
 
     /** Значение интервала уведомлений по умолчанию (30 минут). */
     private static final long DEFAULT_NOTIFICATION_INTERVAL_MINUTES = 30;
+
+    /** Время жизни диалоговой сессии по умолчанию (30 минут). */
+    private static final long DEFAULT_DIALOG_TTL_MINUTES = 30;
 
     /** Название валюты по умолчанию. */
     private static final String DEFAULT_CURRENCY_NAME = "Кристаллы";
@@ -133,8 +140,9 @@ public class EnvironmentConfigReader implements ConfigProvider {
      */
     public EnvironmentConfigReader(Map<String, String> envSource) {
         this.envSource = Map.copyOf(envSource);
-        this.objectMapper = new ObjectMapper()
-                .configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS, true);
+        this.objectMapper = JsonMapper.builder()
+                .configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS, true)
+                .build();
     }
 
     @Override
@@ -159,7 +167,9 @@ public class EnvironmentConfigReader implements ConfigProvider {
                     rarityConfigs,
                     readMarketCommission(),
                     readBattleConfig(),
-                    readPromoConfig());
+                    readPromoConfig(),
+                    Duration.ofMinutes(readPositiveLong(
+                            DIALOG_TTL_MINUTES, DEFAULT_DIALOG_TTL_MINUTES)));
         } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException("GAME_CONFIG", exception.getMessage(), exception);
         }
@@ -205,7 +215,7 @@ public class EnvironmentConfigReader implements ConfigProvider {
                     readInt(DAILY_BOT_REWARD_LIMIT, defaults.dailyBotRewardLimit()),
                     readInt(BATTLE_DAY_START_HOUR, defaults.dayStartHour()),
                     readInt(BATTLE_CRIT_CHANCE_PERCENT, defaults.critChancePercent()),
-                    readDouble(BATTLE_CRIT_MULTIPLIER, defaults.critMultiplier()),
+                    readBattleCritMultiplier(defaults.critMultiplier()),
                     readBotLevels(defaults.botLevels()));
         } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException("BATTLE_CONFIG", exception.getMessage(), exception);
@@ -278,7 +288,7 @@ public class EnvironmentConfigReader implements ConfigProvider {
             return defaults;
         }
         try {
-            return objectMapper.readValue(value, new TypeReference<List<BotLevelConfig>>() { });
+            return objectMapper.readValue(value, new TypeReference<>() { });
         } catch (JsonProcessingException exception) {
             throw new InvalidConfigurationException(BOT_LEVELS,
                     "Invalid bot levels JSON: " + BOT_LEVELS, exception);
@@ -366,23 +376,22 @@ public class EnvironmentConfigReader implements ConfigProvider {
     }
 
     /**
-     * Читает число с плавающей точкой из переменной окружения.
+     * Читает множитель критического удара из переменной окружения.
      *
-     * @param name         имя переменной
      * @param defaultValue значение по умолчанию
-     * @return число с плавающей точкой
+     * @return множитель критического удара
      * @throws InvalidConfigurationException если значение не является числом
      */
-    private double readDouble(String name, double defaultValue) throws InvalidConfigurationException {
-        String value = envSource.get(name);
+    private double readBattleCritMultiplier(double defaultValue) throws InvalidConfigurationException {
+        String value = envSource.get(BATTLE_CRIT_MULTIPLIER);
         if (value == null || value.isBlank()) {
             return defaultValue;
         }
         try {
             return Double.parseDouble(value.trim());
         } catch (NumberFormatException exception) {
-            throw new InvalidConfigurationException(name,
-                    "Invalid numeric configuration: " + name, exception);
+            throw new InvalidConfigurationException(BATTLE_CRIT_MULTIPLIER,
+                    "Invalid numeric configuration: " + BATTLE_CRIT_MULTIPLIER, exception);
         }
     }
 }

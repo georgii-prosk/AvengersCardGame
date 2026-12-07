@@ -27,13 +27,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 /**
  * Единая точка обработки ввода: корневой автомат диалога и активные команды.
  */
 public final class DialogService {
+
+    private static final int LOCK_STRIPES = 64;
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
@@ -43,7 +43,7 @@ public final class DialogService {
     private final CommandMessages messages;
     private final Clock clock;
     private final Duration ttl;
-    private final ConcurrentMap<Long, Object> locks = new ConcurrentHashMap<>();
+    private final Object[] locks = new Object[LOCK_STRIPES];
     private final StateMachine<DialogState, DialogEvent, DialogData, CommandContext, Outgoing> machine;
 
     public DialogService(
@@ -60,6 +60,9 @@ public final class DialogService {
         this.messages = Objects.requireNonNull(messages, "Command messages must not be null");
         this.clock = Objects.requireNonNull(clock, "Clock must not be null");
         this.ttl = Objects.requireNonNull(ttl, "TTL must not be null");
+        for (int index = 0; index < locks.length; index++) {
+            locks[index] = new Object();
+        }
         this.machine = buildMachine();
     }
 
@@ -74,15 +77,15 @@ public final class DialogService {
     ) {
         synchronized (lockFor(userId)) {
             Instant now = clock.instant();
-            store.removeExpired(now, ttl);
-
-            CommandContext ctx = new CommandContext(userId, chatId, userName);
-            boolean expired = store.findByUser(userId)
+            Optional<DialogSession> currentSession = store.findByUser(userId);
+            boolean expired = currentSession
                     .map(session -> isExpired(session, now))
                     .orElse(false);
             if (expired) {
                 store.remove(userId);
             }
+
+            CommandContext ctx = new CommandContext(userId, chatId, userName);
 
             DialogEvent event;
             if (input.source() == UserInput.Source.CALLBACK) {
@@ -239,6 +242,13 @@ public final class DialogService {
         }
     }
 
+    /**
+     * Удаляет все истёкшие сессии. Вызывается фоновой задачей планировщика.
+     */
+    public void cleanupExpired() {
+        store.removeExpired(clock.instant(), ttl);
+    }
+
     private boolean isExpired(DialogSession session, Instant now) {
         return !session.updatedAt().plus(ttl).isAfter(now);
     }
@@ -252,6 +262,6 @@ public final class DialogService {
     }
 
     private Object lockFor(long userId) {
-        return locks.computeIfAbsent(userId, id -> new Object());
+        return locks[Math.floorMod(Long.hashCode(userId), locks.length)];
     }
 }

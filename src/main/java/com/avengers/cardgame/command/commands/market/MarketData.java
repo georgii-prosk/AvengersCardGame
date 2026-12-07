@@ -9,10 +9,6 @@ package com.avengers.cardgame.command.commands.market;
  */
 public record MarketData(int page, String filter, Long listingId) {
 
-    public MarketData withPage(int newPage) {
-        return new MarketData(newPage, filter, listingId);
-    }
-
     public MarketData withFilter(String newFilter) {
         return new MarketData(1, newFilter, listingId);
     }

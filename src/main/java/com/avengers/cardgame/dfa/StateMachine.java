@@ -38,12 +38,4 @@ public final class StateMachine<S, E, D, C, O> {
                 .findFirst()
                 .map(transition -> transition.handler().handle(state, data, event, context));
     }
-
-    /**
-     * Проверяет, есть ли переход из состояния по событию.
-     */
-    public boolean supports(S state, E event) {
-        return transitions.getOrDefault(state, List.of()).stream()
-                .anyMatch(transition -> transition.matches(event));
-    }
 }

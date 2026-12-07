@@ -46,10 +46,9 @@ public final class TestGameConfig {
      * Создаёт конфигурацию с заданным интервалом уведомлений.
      *
      * @param interval интервал проверки уведомлений
-     * @return игровая конфигурация
      */
-    public GameConfig withNotificationInterval(Duration interval) {
-        return new GameConfig(Duration.ofHours(24), interval, CURRENCY_NAME, CURRENCY_EMOJI,
+    public void withNotificationInterval(Duration interval) {
+        new GameConfig(Duration.ofHours(24), interval, CURRENCY_NAME, CURRENCY_EMOJI,
                 SHARDS_EMOJI, defaultRarities(), new MarketCommission(COMMISSION));
     }
 

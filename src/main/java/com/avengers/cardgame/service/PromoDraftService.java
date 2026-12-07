@@ -26,7 +26,7 @@ public interface PromoDraftService {
      *
      * @param adminId идентификатор администратора
      * @param code    код промокода
-     * @return черновик на шаге выбора лимита
+     * @return черновик с выбранным кодом
      * @throws InvalidPromoException           если код некорректен
      * @throws PromoCodeAlreadyExistsException если код уже существует
      */
