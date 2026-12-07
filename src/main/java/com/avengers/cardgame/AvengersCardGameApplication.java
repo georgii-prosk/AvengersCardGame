@@ -1,13 +1,20 @@
 package com.avengers.cardgame;
 
 import com.avengers.cardgame.bot.TelegramBot;
-import com.avengers.cardgame.command.CommandRegistryFactory;
+import com.avengers.cardgame.command.CallbackCodec;
+import com.avengers.cardgame.command.CommandMessages;
+import com.avengers.cardgame.command.CommandRegistration;
+import com.avengers.cardgame.command.CommandRegistry;
+import com.avengers.cardgame.command.RandomTokenGenerator;
+import com.avengers.cardgame.command.TokenGenerator;
 import com.avengers.cardgame.config.AppConfig;
 import com.avengers.cardgame.config.ConfigProvider;
 import com.avengers.cardgame.config.ConnectionFactory;
 import com.avengers.cardgame.config.DatabaseMigrator;
 import com.avengers.cardgame.config.EnvironmentConfigReader;
 import com.avengers.cardgame.config.GameConfig;
+import com.avengers.cardgame.dialog.DialogService;
+import com.avengers.cardgame.dialog.InMemoryDialogSessionStore;
 import com.avengers.cardgame.exception.ConfigurationException;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.MarketRepository;
@@ -17,20 +24,19 @@ import com.avengers.cardgame.repository.impl.PostgresMarketRepository;
 import com.avengers.cardgame.repository.impl.PostgresUserCardRepository;
 import com.avengers.cardgame.repository.impl.PostgresUserRepository;
 import com.avengers.cardgame.service.CardService;
-import com.avengers.cardgame.service.CommandRegistry;
 import com.avengers.cardgame.service.HeroService;
 import com.avengers.cardgame.service.MarketService;
-import com.avengers.cardgame.service.MessageProcessingService;
 import com.avengers.cardgame.service.UserService;
 import com.avengers.cardgame.service.impl.CardServiceImpl;
-import com.avengers.cardgame.service.impl.CommandMessageProcessingService;
 import com.avengers.cardgame.service.impl.HeroServiceImpl;
 import com.avengers.cardgame.service.impl.MarketServiceImpl;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
+import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -82,11 +88,23 @@ public class AvengersCardGameApplication {
                 heroRepository, gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
 
         // 5. Настройка обработки команд
-        CommandRegistry registry = new CommandRegistryFactory(userService, cardService, marketService,
-                userCardRepository, heroRepository, gameConfig).create();
+        CommandMessages commandMessages = new CommandMessages();
+        CallbackCodec callbackCodec = new CallbackCodec();
+        TokenGenerator tokenGenerator = new RandomTokenGenerator(new SecureRandom());
+        CommandRegistration registration = new CommandRegistration(
+                userService, cardService, marketService, userCardRepository, heroRepository,
+                gameConfig, tokenGenerator, callbackCodec, Clock.systemUTC(), commandMessages);
+        CommandRegistry registry = registration.registry();
 
-        MessageProcessingService logic = new CommandMessageProcessingService(registry);
-        TelegramBot bot = new TelegramBot(config.botToken(), logic);
+        DialogService dialogService = new DialogService(
+                registry,
+                new InMemoryDialogSessionStore(),
+                callbackCodec,
+                commandMessages,
+                Clock.systemUTC(),
+                Duration.ofMinutes(30)
+        );
+        TelegramBot bot = new TelegramBot(config.botToken(), dialogService);
 
         // 6. Настройка планировщика фоновых задач
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();

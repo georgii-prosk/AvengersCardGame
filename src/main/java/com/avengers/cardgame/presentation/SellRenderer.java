@@ -1,10 +1,10 @@
 package com.avengers.cardgame.presentation;
 
 import com.avengers.cardgame.messaging.Button;
+import com.avengers.cardgame.messaging.CallbackFactory;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.MarketListing;
-import com.avengers.cardgame.service.command.CommandNames;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,71 +32,6 @@ public class SellRenderer {
 
     /** Рендерер героев. */
     private final HeroRenderer heroRenderer = new HeroRenderer();
-
-    /**
-     * Формирует страницу коллекции для продажи.
-     *
-     * @param items отсортированный список записей инвентаря
-     * @param page  номер страницы
-     * @return сообщение со страницей коллекции
-     */
-    public Message renderSelection(@NotNull List<InventoryItem> items, int page) {
-        return inventoryRenderer.render(items, page, EMPTY_MESSAGE, HEADER_TEMPLATE,
-                CommandNames.SELL_PICK + " ", CommandNames.SELL_PAGE + " ");
-    }
-
-    /**
-     * Формирует сообщение с вариантами цены для выбранной карточки.
-     *
-     * @param hero     выбранный герой
-     * @param minPrice минимальная допустимая цена
-     * @param maxPrice максимальная допустимая цена
-     * @param currency эмодзи игровой валюты
-     * @return сообщение с вариантами цены
-     */
-    public Message renderPrice(@NotNull Hero hero, int minPrice, int maxPrice, @NotNull String currency) {
-        int averagePrice = (minPrice + maxPrice) / 2;
-        String text = """
-                %s %s [%s]
-                Выбери цену. Допустимо от %d до %d %s.""".formatted(
-                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
-                minPrice, maxPrice, currency);
-
-        List<Button> priceButtons = List.of(
-                new Button("Минимум: %d %s".formatted(minPrice, currency),
-                        CommandNames.SELL_PRICE + " " + hero.id() + " " + minPrice),
-                new Button("Средняя: %d %s".formatted(averagePrice, currency),
-                        CommandNames.SELL_PRICE + " " + hero.id() + " " + averagePrice),
-                new Button("Максимум: %d %s".formatted(maxPrice, currency),
-                        CommandNames.SELL_PRICE + " " + hero.id() + " " + maxPrice)
-        );
-        return new Message(text, List.of(
-                priceButtons,
-                List.of(new Button(CANCEL_BUTTON_TEXT, CommandNames.CANCEL))));
-    }
-
-    /**
-     * Формирует сообщение с подтверждением выставления лота.
-     *
-     * @param hero             выбранный герой
-     * @param price            выбранная цена
-     * @param sellerAmount     сумма, которую получит продавец
-     * @param commissionPercent процент комиссии рынка
-     * @param currency         эмодзи игровой валюты
-     * @return сообщение с подтверждением лота
-     */
-    public Message renderConfirmation(@NotNull Hero hero, int price, int sellerAmount,
-                                      int commissionPercent, @NotNull String currency) {
-        String text = """
-                🏷 Выставить %s %s [%s] за %d %s?
-                Комиссия при продаже: %d%%. Ты получишь %d %s.""".formatted(
-                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
-                price, currency, commissionPercent, sellerAmount, currency);
-        return new Message(text, List.of(
-                List.of(new Button(CONFIRM_BUTTON_TEXT,
-                                CommandNames.SELL_CONFIRM + " " + hero.id() + " " + price),
-                        new Button(CANCEL_BUTTON_TEXT, CommandNames.CANCEL))));
-    }
 
     /**
      * Формирует сообщение о созданном лоте.
@@ -189,5 +124,58 @@ public class SellRenderer {
      */
     public Message renderMissingCard() {
         return new Message("❌ У тебя нет этой карточки в коллекции.");
+    }
+
+    /**
+     * Формирует страницу коллекции для продажи с callback-ами сценария.
+     */
+    public Message renderSelection(@NotNull List<InventoryItem> items, int page,
+                                   @NotNull CallbackFactory callbacks) {
+        return inventoryRenderer.render(items, page, EMPTY_MESSAGE, HEADER_TEMPLATE,
+                heroId -> callbacks.callback("pick", Long.toString(heroId)),
+                pageNumber -> callbacks.callback("page", Integer.toString(pageNumber)));
+    }
+
+    /**
+     * Формирует сообщение с вариантами цены для сценария.
+     */
+    public Message renderPrice(@NotNull Hero hero, int minPrice, int maxPrice,
+                               @NotNull String currency, @NotNull CallbackFactory callbacks) {
+        int averagePrice = (minPrice + maxPrice) / 2;
+        String text = """
+                %s %s [%s]
+                Выбери цену. Допустимо от %d до %d %s.""".formatted(
+                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
+                minPrice, maxPrice, currency);
+
+        List<Button> priceButtons = List.of(
+                new Button("Минимум: %d %s".formatted(minPrice, currency),
+                        callbacks.callback("price", Long.toString(hero.id()), Integer.toString(minPrice))),
+                new Button("Средняя: %d %s".formatted(averagePrice, currency),
+                        callbacks.callback("price", Long.toString(hero.id()), Integer.toString(averagePrice))),
+                new Button("Максимум: %d %s".formatted(maxPrice, currency),
+                        callbacks.callback("price", Long.toString(hero.id()), Integer.toString(maxPrice)))
+        );
+        return new Message(text, List.of(
+                priceButtons,
+                List.of(new Button(CANCEL_BUTTON_TEXT, callbacks.callback("cancel")))));
+    }
+
+    /**
+     * Формирует сообщение с подтверждением выставления лота для сценария.
+     */
+    public Message renderConfirmation(@NotNull Hero hero, int price, int sellerAmount,
+                                      int commissionPercent, @NotNull String currency,
+                                      @NotNull CallbackFactory callbacks) {
+        String text = """
+                🏷 Выставить %s %s [%s] за %d %s?
+                Комиссия при продаже: %d%%. Ты получишь %d %s.""".formatted(
+                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
+                price, currency, commissionPercent, sellerAmount, currency);
+        return new Message(text, List.of(
+                List.of(new Button(CONFIRM_BUTTON_TEXT,
+                                callbacks.callback("confirm",
+                                        Long.toString(hero.id()), Integer.toString(price))),
+                        new Button(CANCEL_BUTTON_TEXT, callbacks.callback("cancel")))));
     }
 }

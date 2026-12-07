@@ -1,10 +1,10 @@
 package com.avengers.cardgame.presentation;
 
 import com.avengers.cardgame.messaging.Button;
+import com.avengers.cardgame.messaging.CallbackFactory;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.service.DisassembleResult;
-import com.avengers.cardgame.service.command.CommandNames;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -48,56 +48,6 @@ public class DisassembleRenderer {
     private final HeroRenderer heroRenderer = new HeroRenderer();
 
     /**
-     * Формирует страницу коллекции для разбора.
-     *
-     * @param items      отсортированный список записей инвентаря
-     * @param page       номер страницы
-     * @param shardsEmoji эмодзи игровых кусочков
-     * @return сообщение со страницей коллекции
-     */
-    public Message renderSelection(@NotNull List<InventoryItem> items, int page, @NotNull String shardsEmoji) {
-        String headerTemplate = shardsEmoji + TITLE_SEPARATOR + HEADER_TEMPLATE;
-        return inventoryRenderer.render(items, page, EMPTY_MESSAGE, headerTemplate,
-                CommandNames.DISASSEMBLE_PICK + " ", CommandNames.DISASSEMBLE_PAGE + " ");
-    }
-
-    /**
-     * Формирует сообщение с вариантами количества для разбора.
-     *
-     * @param hero  выбранный герой
-     * @param count доступное количество копий карточки
-     * @return сообщение с вариантами количества
-     */
-    public Message renderQuantity(@NotNull Hero hero, int count) {
-        String text = "%s %s [%s] ×%d%nСколько карточек разобрать?".formatted(
-                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()), count);
-        List<List<Button>> rows = new ArrayList<>();
-        rows.add(quantityButtons(hero.id(), count));
-        rows.add(List.of(new Button(CANCEL_BUTTON_TEXT, CommandNames.CANCEL)));
-        return new Message(text, rows);
-    }
-
-    /**
-     * Формирует сообщение с подтверждением разбора.
-     *
-     * @param hero        выбранный герой
-     * @param available   доступное количество копий карточки
-     * @param quantity    количество карточек к разбору
-     * @param shardsToGain количество получаемых кусочков
-     * @param shardsEmoji эмодзи игровых кусочков
-     * @return сообщение с подтверждением разбора
-     */
-    public Message renderConfirmation(@NotNull Hero hero, int available, int quantity,
-                                      int shardsToGain, @NotNull String shardsEmoji) {
-        String text = "%s %s [%s] ×%d%nРазобрать карточек: %d?%nПолучишь кусочков: %d %s."
-                .formatted(heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
-                        available, quantity, shardsToGain, shardsEmoji);
-        return new Message(text, List.of(
-                List.of(new Button(CONFIRM_BUTTON_TEXT, CommandNames.DISASSEMBLE_CONFIRM + " " + hero.id() + " " + quantity),
-                        new Button(CANCEL_BUTTON_TEXT, CommandNames.CANCEL))));
-    }
-
-    /**
      * Формирует сообщение с результатом разбора.
      *
      * @param result      результат разбора
@@ -129,67 +79,57 @@ public class DisassembleRenderer {
     }
 
     /**
-     * Формирует сообщение о некорректном номере страницы.
-     *
-     * @return сообщение о некорректном номере страницы
+     * Формирует страницу коллекции для разбора с callback-ами сценария.
      */
-    public Message renderInvalidPage() {
-        return new Message("Некорректный номер страницы.");
+    public Message renderSelection(@NotNull List<InventoryItem> items, int page,
+                                   @NotNull String shardsEmoji,
+                                   @NotNull CallbackFactory callbacks) {
+        String headerTemplate = shardsEmoji + TITLE_SEPARATOR + HEADER_TEMPLATE;
+        return inventoryRenderer.render(items, page, EMPTY_MESSAGE, headerTemplate,
+                heroId -> callbacks.callback("pick", Long.toString(heroId)),
+                pageNumber -> callbacks.callback("page", Integer.toString(pageNumber)));
     }
 
     /**
-     * Формирует сообщение о некорректном идентификаторе карточки.
-     *
-     * @return сообщение о некорректном идентификаторе карточки
+     * Формирует сообщение с вариантами количества для сценария.
      */
-    public Message renderInvalidHeroId() {
-        return new Message("Некорректный идентификатор карточки.");
+    public Message renderQuantity(@NotNull Hero hero, int count,
+                                  @NotNull CallbackFactory callbacks) {
+        String text = "%s %s [%s] ×%d%nСколько карточек разобрать?".formatted(
+                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()), count);
+        List<List<Button>> rows = new ArrayList<>();
+        rows.add(quantityButtons(hero.id(), count, callbacks));
+        rows.add(List.of(new Button(CANCEL_BUTTON_TEXT, callbacks.callback("cancel"))));
+        return new Message(text, rows);
     }
 
     /**
-     * Формирует сообщение об отсутствующем герое.
-     *
-     * @return сообщение об отсутствующем герое
+     * Формирует сообщение с подтверждением разбора для сценария.
      */
-    public Message renderUnknownHero() {
-        return new Message("Такой карточки не существует.");
+    public Message renderConfirmation(@NotNull Hero hero, int available, int quantity,
+                                      int shardsToGain, @NotNull String shardsEmoji,
+                                      @NotNull CallbackFactory callbacks) {
+        String text = "%s %s [%s] ×%d%nРазобрать карточек: %d?%nПолучишь кусочков: %d %s."
+                .formatted(heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
+                        available, quantity, shardsToGain, shardsEmoji);
+        return new Message(text, List.of(
+                List.of(new Button(CONFIRM_BUTTON_TEXT,
+                                callbacks.callback("confirm",
+                                        Long.toString(hero.id()), Integer.toString(quantity))),
+                        new Button(CANCEL_BUTTON_TEXT, callbacks.callback("cancel")))));
     }
 
-    /**
-     * Формирует сообщение об отсутствии карточки в коллекции.
-     *
-     * @return сообщение об отсутствии карточки в коллекции
-     */
-    public Message renderCardNotInCollection() {
-        return new Message("Этой карточки нет в твоей коллекции.");
-    }
-
-    /**
-     * Формирует сообщение о некорректном количестве карточек.
-     *
-     * @return сообщение о некорректном количестве карточек
-     */
-    public Message renderInvalidQuantity() {
-        return new Message("Некорректное количество карточек.");
-    }
-
-    /**
-     * Возвращает кнопки выбора количества.
-     *
-     * @param heroId идентификатор героя
-     * @param count  доступное количество копий карточки
-     * @return ряд кнопок
-     */
-    private List<Button> quantityButtons(long heroId, int count) {
+    private List<Button> quantityButtons(long heroId, int count, CallbackFactory callbacks) {
         Set<Integer> values = new LinkedHashSet<>();
         values.add(1);
         values.add(Math.min(QUICK_SELECTION_LIMIT, count));
         List<Button> buttons = new ArrayList<>();
         for (int value : values) {
             buttons.add(new Button(String.valueOf(value),
-                    CommandNames.DISASSEMBLE_QTY + " " + heroId + " " + value));
+                    callbacks.callback("qty", Long.toString(heroId), Integer.toString(value))));
         }
-        buttons.add(new Button(ALL_BUTTON_TEXT, CommandNames.DISASSEMBLE_QTY + " " + heroId + " " + ALL_ARGUMENT));
+        buttons.add(new Button(ALL_BUTTON_TEXT,
+                callbacks.callback("qty", Long.toString(heroId), ALL_ARGUMENT)));
         return buttons;
     }
 }

@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Загружает коллекцию карточек пользователя для отображения.
@@ -65,5 +66,18 @@ public class InventoryLoader {
      */
     public int countCards(long userId, long heroId) {
         return userCardRepository.countByUserIdAndHeroId(userId, heroId);
+    }
+
+    /**
+     * Ищет карточку героя в коллекции пользователя.
+     *
+     * @param userId идентификатор пользователя
+     * @param heroId идентификатор героя
+     * @return запись инвентаря, если карточка есть
+     */
+    public Optional<InventoryItem> findItem(long userId, long heroId) {
+        return loadAndSortItems(userId).stream()
+                .filter(item -> item.hero().id() == heroId)
+                .findFirst();
     }
 }

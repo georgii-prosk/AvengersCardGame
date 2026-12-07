@@ -2,12 +2,12 @@ package com.avengers.cardgame.presentation;
 
 import com.avengers.cardgame.dto.PurchaseResult;
 import com.avengers.cardgame.messaging.Button;
+import com.avengers.cardgame.messaging.CallbackFactory;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
-import com.avengers.cardgame.service.command.CommandNames;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -76,107 +76,6 @@ public class MarketRenderer {
 
     /** Рендерер для карточек героев. */
     private final HeroRenderer heroRenderer = new HeroRenderer();
-
-    /**
-     * Формирует сообщение со страницей рынка.
-     *
-     * @param items         отсортированный список объявлений
-     * @param page          запрошенная страница (начиная с 1)
-     * @param currencyEmoji эмодзи игровой валюты
-     * @param filterCode    код текущего фильтра редкости или {@link #ALL_FILTER}
-     * @return сообщение с текстом и кнопками
-     */
-    public Message renderMarket(@NotNull List<MarketItemView> items, int page,
-                                @NotNull String currencyEmoji, @NotNull String filterCode) {
-        if (items.isEmpty()) {
-            return new Message(EMPTY_MARKET_MESSAGE);
-        }
-
-        int totalPages = (items.size() + PAGE_SIZE - 1) / PAGE_SIZE;
-        int currentPage = Math.clamp(page, 1, totalPages);
-        int from = (currentPage - 1) * PAGE_SIZE;
-        List<MarketItemView> pageItems = items.subList(from, Math.min(from + PAGE_SIZE, items.size()));
-
-        StringBuilder text = new StringBuilder(MARKET_HEADER_TEMPLATE.formatted(currentPage, totalPages));
-        List<List<Button>> rows = new ArrayList<>();
-        List<Button> buyButtons = new ArrayList<>();
-
-        for (MarketItemView item : pageItems) {
-            var listing = item.listing();
-            var hero = item.hero();
-            text.append('\n').append(LISTING_TEMPLATE.formatted(
-                    listing.id(), heroRenderer.emoji(hero.rarity()), hero.name(),
-                    heroRenderer.title(hero.rarity()), listing.price(), currencyEmoji, item.sellerName()));
-            buyButtons.add(new Button(BUY_BUTTON_TEMPLATE.formatted(listing.id()),
-                    CommandNames.MARKET_BUY + " " + listing.id()));
-        }
-
-        rows.add(buyButtons);
-        rows.add(filterButtons());
-        rows.add(List.of(new Button(MY_LISTINGS_BUTTON, CommandNames.MARKET_MINE)));
-
-        List<Button> navigation = new ArrayList<>();
-        if (currentPage > 1) {
-            navigation.add(new Button(PREVIOUS_BUTTON_TEXT,
-                    CommandNames.MARKET_PAGE + " " + filterCode + " " + (currentPage - 1)));
-        }
-        if (currentPage < totalPages) {
-            navigation.add(new Button(NEXT_BUTTON_TEXT,
-                    CommandNames.MARKET_PAGE + " " + filterCode + " " + (currentPage + 1)));
-        }
-        if (!navigation.isEmpty()) {
-            rows.add(navigation);
-        }
-
-        return new Message(text.toString(), rows);
-    }
-
-    /**
-     * Формирует сообщение со списком собственных лотов игрока.
-     *
-     * @param items         список объявлений игрока
-     * @param currencyEmoji эмодзи игровой валюты
-     * @return сообщение с текстом и кнопками
-     */
-    public Message renderUserListings(@NotNull List<MarketItemView> items, @NotNull String currencyEmoji) {
-        if (items.isEmpty()) {
-            return new Message(EMPTY_USER_LISTINGS_MESSAGE,
-                    List.of(List.of(new Button(BACK_TO_MARKET_BUTTON, CommandNames.MARKET))));
-        }
-
-        StringBuilder text = new StringBuilder("📋 Твои лоты:");
-        List<List<Button>> rows = new ArrayList<>();
-
-        for (MarketItemView item : items) {
-            var listing = item.listing();
-            Hero hero = item.hero();
-            text.append("\n\n").append(USER_LISTING_TEMPLATE.formatted(
-                    listing.id(), heroRenderer.emoji(hero.rarity()), hero.name(),
-                    heroRenderer.title(hero.rarity()), listing.price(), currencyEmoji));
-            rows.add(List.of(new Button(CANCEL_BUTTON_TEMPLATE.formatted(listing.id()),
-                    CommandNames.MARKET_CANCEL + " " + listing.id())));
-        }
-
-        rows.add(List.of(new Button(BACK_TO_MARKET_BUTTON, CommandNames.MARKET)));
-        return new Message(text.toString(), rows);
-    }
-
-    /**
-     * Формирует сообщение с подтверждением покупки лота.
-     *
-     * @param item          объявление рынка
-     * @param currencyEmoji эмодзи игровой валюты
-     * @return сообщение с кнопками подтверждения и отмены
-     */
-    public Message renderBuyConfirmation(@NotNull MarketItemView item, @NotNull String currencyEmoji) {
-        Hero hero = item.hero();
-        String text = "Купить %s %s [%s] за %d %s?".formatted(
-                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
-                item.listing().price(), currencyEmoji);
-        return new Message(text, List.of(
-                List.of(new Button("Подтвердить", CommandNames.MARKET_BUY_CONFIRM + " " + item.listing().id()),
-                        new Button("Отмена", CommandNames.CANCEL))));
-    }
 
     /**
      * Формирует сообщение об успешной покупке лота.
@@ -304,17 +203,109 @@ public class MarketRenderer {
     }
 
     /**
-     * Возвращает ряд кнопок фильтра по редкости.
-     *
-     * @return ряд кнопок
+     * Формирует страницу рынка с callback-ами сценария.
      */
-    private List<Button> filterButtons() {
+    public Message renderMarket(@NotNull List<MarketItemView> items, int page,
+                                @NotNull String currencyEmoji, @NotNull String filterCode,
+                                @NotNull CallbackFactory callbacks) {
+        if (items.isEmpty()) {
+            return new Message(EMPTY_MARKET_MESSAGE);
+        }
+
+        int totalPages = (items.size() + PAGE_SIZE - 1) / PAGE_SIZE;
+        int currentPage = Math.clamp(page, 1, totalPages);
+        int from = (currentPage - 1) * PAGE_SIZE;
+        List<MarketItemView> pageItems = items.subList(from, Math.min(from + PAGE_SIZE, items.size()));
+
+        StringBuilder text = new StringBuilder(MARKET_HEADER_TEMPLATE.formatted(currentPage, totalPages));
+        List<List<Button>> rows = new ArrayList<>();
+        List<Button> buyButtons = new ArrayList<>();
+
+        for (MarketItemView item : pageItems) {
+            var listing = item.listing();
+            var hero = item.hero();
+            text.append('\n').append(LISTING_TEMPLATE.formatted(
+                    listing.id(), heroRenderer.emoji(hero.rarity()), hero.name(),
+                    heroRenderer.title(hero.rarity()), listing.price(), currencyEmoji, item.sellerName()));
+            buyButtons.add(new Button(BUY_BUTTON_TEMPLATE.formatted(listing.id()),
+                    callbacks.callback("buy", Long.toString(listing.id()))));
+        }
+
+        rows.add(buyButtons);
+        rows.add(filterButtons(callbacks));
+        rows.add(List.of(new Button(MY_LISTINGS_BUTTON, callbacks.callback("mine"))));
+
+        List<Button> navigation = new ArrayList<>();
+        if (currentPage > 1) {
+            navigation.add(new Button(PREVIOUS_BUTTON_TEXT,
+                    callbacks.callback("page", filterCode, Integer.toString(currentPage - 1))));
+        }
+        if (currentPage < totalPages) {
+            navigation.add(new Button(NEXT_BUTTON_TEXT,
+                    callbacks.callback("page", filterCode, Integer.toString(currentPage + 1))));
+        }
+        if (!navigation.isEmpty()) {
+            rows.add(navigation);
+        }
+
+        return new Message(text.toString(), rows);
+    }
+
+    /**
+     * Формирует список собственных лотов с callback-ами сценария.
+     */
+    public Message renderUserListings(@NotNull List<MarketItemView> items,
+                                      @NotNull String currencyEmoji,
+                                      @NotNull CallbackFactory callbacks) {
+        if (items.isEmpty()) {
+            return new Message(EMPTY_USER_LISTINGS_MESSAGE,
+                    List.of(List.of(new Button(BACK_TO_MARKET_BUTTON, callbacks.callback("back")))));
+        }
+
+        StringBuilder text = new StringBuilder("📋 Твои лоты:");
+        List<List<Button>> rows = new ArrayList<>();
+
+        for (MarketItemView item : items) {
+            var listing = item.listing();
+            Hero hero = item.hero();
+            text.append("\n\n").append(USER_LISTING_TEMPLATE.formatted(
+                    listing.id(), heroRenderer.emoji(hero.rarity()), hero.name(),
+                    heroRenderer.title(hero.rarity()), listing.price(), currencyEmoji));
+            rows.add(List.of(new Button(CANCEL_BUTTON_TEMPLATE.formatted(listing.id()),
+                    callbacks.callback("cancel_listing", Long.toString(listing.id())))));
+        }
+
+        rows.add(List.of(new Button(BACK_TO_MARKET_BUTTON, callbacks.callback("back"))));
+        return new Message(text.toString(), rows);
+    }
+
+    /**
+     * Формирует подтверждение покупки с callback-ами сценария.
+     */
+    public Message renderBuyConfirmation(@NotNull MarketItemView item,
+                                         @NotNull String currencyEmoji,
+                                         @NotNull CallbackFactory callbacks) {
+        Hero hero = item.hero();
+        String text = "Купить %s %s [%s] за %d %s?".formatted(
+                heroRenderer.emoji(hero.rarity()), hero.name(), heroRenderer.title(hero.rarity()),
+                item.listing().price(), currencyEmoji);
+        return new Message(text, List.of(
+                List.of(new Button("Подтвердить",
+                                callbacks.callback("confirm", Long.toString(item.listing().id()))),
+                        new Button("Отмена", callbacks.callback("cancel")))));
+    }
+
+    private List<Button> filterButtons(CallbackFactory callbacks) {
         return List.of(
-                new Button(heroRenderer.emoji(HeroRarity.COMMON), CommandNames.MARKET_FILTER + " " + HeroRarity.COMMON.name()),
-                new Button(heroRenderer.emoji(HeroRarity.RARE), CommandNames.MARKET_FILTER + " " + HeroRarity.RARE.name()),
-                new Button(heroRenderer.emoji(HeroRarity.EPIC), CommandNames.MARKET_FILTER + " " + HeroRarity.EPIC.name()),
-                new Button(heroRenderer.emoji(HeroRarity.LEGENDARY), CommandNames.MARKET_FILTER + " " + HeroRarity.LEGENDARY.name()),
-                new Button(ALL_FILTER_BUTTON, CommandNames.MARKET_FILTER + " " + ALL_FILTER)
+                new Button(heroRenderer.emoji(HeroRarity.COMMON),
+                        callbacks.callback("filter", HeroRarity.COMMON.name())),
+                new Button(heroRenderer.emoji(HeroRarity.RARE),
+                        callbacks.callback("filter", HeroRarity.RARE.name())),
+                new Button(heroRenderer.emoji(HeroRarity.EPIC),
+                        callbacks.callback("filter", HeroRarity.EPIC.name())),
+                new Button(heroRenderer.emoji(HeroRarity.LEGENDARY),
+                        callbacks.callback("filter", HeroRarity.LEGENDARY.name())),
+                new Button(ALL_FILTER_BUTTON, callbacks.callback("filter", ALL_FILTER))
         );
     }
 }
