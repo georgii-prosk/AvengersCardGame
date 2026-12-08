@@ -2,7 +2,9 @@ package com.avengers.cardgame.service.impl;
 
 import com.avengers.cardgame.config.RarityConfig;
 import com.avengers.cardgame.exception.AppException;
+import com.avengers.cardgame.exception.NotEnoughCardsException;
 import com.avengers.cardgame.exception.UserNotFoundException;
+import com.avengers.cardgame.model.Deck;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.User;
@@ -12,6 +14,7 @@ import com.avengers.cardgame.service.CardService;
 import com.avengers.cardgame.service.Cooldown;
 import com.avengers.cardgame.service.CraftResult;
 import com.avengers.cardgame.service.DailyRewardResult;
+import com.avengers.cardgame.service.DeckService;
 import com.avengers.cardgame.service.DisassembleResult;
 import com.avengers.cardgame.service.HeroService;
 import com.avengers.cardgame.service.Success;
@@ -41,6 +44,8 @@ public class CardServiceImpl implements CardService {
     private final UserService userService;
     /** Репозиторий карточек пользователей. */
     private final UserCardRepository userCardRepository;
+    /** Сервис колод. */
+    private final DeckService deckService;
     /** Сервис героев. */
     private final HeroService heroService;
     /** Репозиторий героев. */
@@ -57,6 +62,7 @@ public class CardServiceImpl implements CardService {
     /**
      * @param userService сервис пользователей
      * @param userCardRepository репозиторий карточек
+     * @param deckService сервис колод
      * @param heroService сервис героев
      * @param heroRepository репозиторий героев
      * @param dailyCooldown время ожидания между командами /daily
@@ -65,11 +71,13 @@ public class CardServiceImpl implements CardService {
      * @param clock часы
      */
     public CardServiceImpl(UserService userService, UserCardRepository userCardRepository,
+                           DeckService deckService,
                            HeroService heroService, HeroRepository heroRepository,
                            Duration dailyCooldown, Map<HeroRarity, RarityConfig> rarityConfigs,
                            Random random, Clock clock) {
         this.userService = userService;
         this.userCardRepository = userCardRepository;
+        this.deckService = deckService;
         this.heroService = heroService;
         this.heroRepository = heroRepository;
         this.dailyCooldown = dailyCooldown;
@@ -114,6 +122,10 @@ public class CardServiceImpl implements CardService {
         Hero hero = heroRepository.findById(heroId)
                 .orElseThrow(() -> new IllegalArgumentException("Hero not found: " + heroId));
 
+        int available = Math.max(0, availableCopies(userId, heroId));
+        if (count > available) {
+            throw new NotEnoughCardsException(heroId, count, available);
+        }
         RarityConfig rarityConfig = rarityConfigs.get(hero.rarity());
         if (rarityConfig == null) {
             throw new IllegalStateException("Missing rarity config for " + hero.rarity());
@@ -137,6 +149,24 @@ public class CardServiceImpl implements CardService {
         int shardsBalance = userCardRepository.craft(userId, hero.id(), craftCost);
 
         return new CraftResult(hero, craftCost, shardsBalance);
+    }
+
+    /**
+     * Считает свободные копии карточки с учётом занятых слотов колоды.
+     *
+     * @param userId идентификатор игрока
+     * @param heroId идентификатор героя
+     * @return количество копий, доступных для разбора
+     */
+    private int availableCopies(long userId, long heroId) {
+        Deck deck = deckService.getDeck(userId);
+        int occupied = 0;
+        for (int slot = 1; slot <= Deck.SLOT_COUNT; slot++) {
+            if (deck.heroIdAt(slot).filter(id -> id == heroId).isPresent()) {
+                occupied++;
+            }
+        }
+        return userCardRepository.countByUserIdAndHeroId(userId, heroId) - occupied;
     }
 
     /**

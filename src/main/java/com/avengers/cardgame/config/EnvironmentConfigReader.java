@@ -92,6 +92,12 @@ public class EnvironmentConfigReader implements ConfigProvider {
     /** Имя переменной окружения с JSON-описанием уровней ботов. */
     private static final String BOT_LEVELS = "BOT_LEVELS";
 
+    /** Имя переменной окружения с кулдауном между боями в секундах. */
+    private static final String BATTLE_COOLDOWN_SECONDS = "BATTLE_COOLDOWN_SECONDS";
+
+    /** Имя переменной окружения с окном защиты от фарма одного соперника. */
+    private static final String BATTLE_ANTI_FARM_SECONDS = "BATTLE_ANTI_FARM_SECONDS";
+
     /** Имя переменной окружения с максимальным числом наград в промокоде. */
     private static final String PROMO_MAX_REWARDS = "PROMO_MAX_REWARDS";
 
@@ -216,7 +222,9 @@ public class EnvironmentConfigReader implements ConfigProvider {
                     readInt(BATTLE_DAY_START_HOUR, defaults.dayStartHour()),
                     readInt(BATTLE_CRIT_CHANCE_PERCENT, defaults.critChancePercent()),
                     readBattleCritMultiplier(defaults.critMultiplier()),
-                    readBotLevels(defaults.botLevels()));
+                    readBotLevels(defaults.botLevels()),
+                    readInt(BATTLE_COOLDOWN_SECONDS, defaults.battleCooldownSeconds()),
+                    readInt(BATTLE_ANTI_FARM_SECONDS, defaults.antiFarmCooldownSeconds()));
         } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException("BATTLE_CONFIG", exception.getMessage(), exception);
         }

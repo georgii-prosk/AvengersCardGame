@@ -107,4 +107,10 @@ final class CommandSession<S, E, D> implements ActiveCommand {
         List<Outgoing> effects = owner.cancelEffects(ctx);
         return new CommandOutcome(Optional.empty(), effects);
     }
+
+    @Override
+    public CommandOutcome switchAway(CommandContext ctx) {
+        List<Outgoing> effects = owner.switchAwayEffects(ctx);
+        return new CommandOutcome(Optional.empty(), effects);
+    }
 }

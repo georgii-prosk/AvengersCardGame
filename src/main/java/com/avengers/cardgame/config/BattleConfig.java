@@ -23,9 +23,11 @@ import java.util.Optional;
  * @param dailyPvpRewardLimit количество PvP-боёв в сутки, за которые начисляется валюта
  * @param dailyBotRewardLimit количество побед над ботами в сутки, за которые начисляется валюта
  * @param dayStartHour        час UTC, с которого начинаются игровые сутки (0–23)
- * @param critChancePercent   шанс критического удара в процентах (0–100)
- * @param critMultiplier      множитель урона критического удара
- * @param botLevels           настроенные уровни ботов; не может быть пустым
+ * @param critChancePercent       шанс критического удара в процентах (0–100)
+ * @param critMultiplier          множитель урона критического удара
+ * @param botLevels               настроенные уровни ботов; не может быть пустым
+ * @param battleCooldownSeconds   кулдаун между боями в секундах
+ * @param antiFarmCooldownSeconds окно защиты от фарма одного соперника в секундах
  */
 public record BattleConfig(
         int pvpAttackWinGems,
@@ -40,7 +42,9 @@ public record BattleConfig(
         int dayStartHour,
         int critChancePercent,
         double critMultiplier,
-        @NotNull List<BotLevelConfig> botLevels
+        @NotNull List<BotLevelConfig> botLevels,
+        int battleCooldownSeconds,
+        int antiFarmCooldownSeconds
 ) {
 
     /**
@@ -49,7 +53,8 @@ public record BattleConfig(
      * @throws IllegalArgumentException если награды, начальный рейтинг или лимиты
      *                                  отрицательные, час начала суток вне диапазона 0–23,
      *                                  шанс крита вне диапазона 0–100,
-     *                                  множитель крита не положительный
+     *                                  множитель крита не положительный,
+     *                                  кулдауны отрицательные
      *                                  или список уровней ботов пуст
      */
     public BattleConfig {
@@ -84,6 +89,12 @@ public record BattleConfig(
         if (botLevels.isEmpty()) {
             throw new IllegalArgumentException("At least one bot level must be configured");
         }
+        if (battleCooldownSeconds < 0) {
+            throw new IllegalArgumentException("Battle cooldown must be non-negative");
+        }
+        if (antiFarmCooldownSeconds < 0) {
+            throw new IllegalArgumentException("Anti-farm cooldown must be non-negative");
+        }
         botLevels = List.copyOf(botLevels);
     }
 
@@ -112,10 +123,11 @@ public record BattleConfig(
                 10, 5, 0,
                 10, 1.5,
                 List.of(
-                        new BotLevelConfig("Рядовой Гидры", HeroRarity.COMMON, HeroRarity.RARE, 15, 0),
+                        new BotLevelConfig("Рядовой Гидры", HeroRarity.COMMON, HeroRarity.COMMON, 15, 0),
                         new BotLevelConfig("Капитан Гидры", HeroRarity.RARE, HeroRarity.EPIC, 30, 0),
                         new BotLevelConfig("Красный Череп", HeroRarity.EPIC, HeroRarity.LEGENDARY, 60, 0)
-                )
+                ),
+                30, 3600
         );
     }
 }

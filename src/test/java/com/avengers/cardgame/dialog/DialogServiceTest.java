@@ -10,6 +10,7 @@ import com.avengers.cardgame.command.CommandOutcome;
 import com.avengers.cardgame.command.CommandRegistry;
 import com.avengers.cardgame.command.CommandStart;
 import com.avengers.cardgame.command.UserInput;
+import com.avengers.cardgame.command.commands.cancel.CancelCommand;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.messaging.Outgoing;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +37,7 @@ class DialogServiceTest {
     private final CallbackCodec codec = new CallbackCodec();
     private final CommandMessages messages = new CommandMessages();
     private final DialogService service = new DialogService(
-            new CommandRegistry(List.of(new TestCommand())),
+            new CommandRegistry(List.of(new TestCommand(), new CancelCommand())),
             new InMemoryDialogSessionStore(),
             codec,
             messages,
@@ -87,17 +88,29 @@ class DialogServiceTest {
     }
 
     @Test
-    @DisplayName("Новая команда отменяет предыдущий сценарий")
-    void newCommandCancelsActiveSession() {
+    @DisplayName("Новая команда тихо заменяет предыдущий сценарий")
+    void newCommandSilentlyReplacesActiveSession() {
         service.handle(USER_ID, CHAT_ID, "Tony",
                 new UserInput(UserInput.Source.MESSAGE, "/test"));
 
         List<Outgoing> effects = service.handle(USER_ID, CHAT_ID, "Tony",
                 new UserInput(UserInput.Source.MESSAGE, "/test"));
 
-        assertEquals(2, effects.size());
+        assertEquals(1, effects.size());
+        assertEquals("prompt", effects.getFirst().message().text());
+    }
+
+    @Test
+    @DisplayName("Явная команда /cancel сообщает об отмене")
+    void explicitCancelReportsCancellation() {
+        service.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.MESSAGE, "/test"));
+
+        List<Outgoing> effects = service.handle(USER_ID, CHAT_ID, "Tony",
+                new UserInput(UserInput.Source.MESSAGE, "/cancel"));
+
+        assertEquals(1, effects.size());
         assertEquals(messages.cancelled(), effects.getFirst().message().text());
-        assertEquals("prompt", effects.getLast().message().text());
     }
 
     @Test
@@ -111,7 +124,7 @@ class DialogServiceTest {
                 Instant.parse("2025-12-31T23:00:00Z")));
 
         DialogService expiredService = new DialogService(
-                new CommandRegistry(List.of(new TestCommand())),
+                new CommandRegistry(List.of(new TestCommand(), new CancelCommand())),
                 store,
                 codec,
                 messages,
@@ -160,7 +173,7 @@ class DialogServiceTest {
                 Instant.parse("2025-12-31T23:00:00Z")));
 
         DialogService cleanupService = new DialogService(
-                new CommandRegistry(List.of(new TestCommand())),
+                new CommandRegistry(List.of(new TestCommand(), new CancelCommand())),
                 store,
                 codec,
                 messages,

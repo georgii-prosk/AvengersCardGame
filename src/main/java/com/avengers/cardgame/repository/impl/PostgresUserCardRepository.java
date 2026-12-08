@@ -25,6 +25,9 @@ public class PostgresUserCardRepository extends JdbcSupport implements UserCardR
     /** DAO пользователей. */
     private final UserDao userDao = new UserDao();
 
+    /** DAO слотов колоды. */
+    private final DeckSlotDao deckSlotDao = new DeckSlotDao();
+
     /**
      * @param connectionFactory фабрика соединений
      */
@@ -47,6 +50,12 @@ public class PostgresUserCardRepository extends JdbcSupport implements UserCardR
             throw new IllegalArgumentException("Count to remove must be positive");
         }
         return inTransaction(connection -> {
+            int occupied = deckSlotDao.countSlots(connection, userId, heroId);
+            int copies = userCardDao.countCards(connection, userId, heroId);
+            if (count > copies - occupied) {
+                throw new NotEnoughCardsException(heroId, count,
+                        Math.max(0, copies - occupied));
+            }
             if (userCardDao.removeCard(connection, userId, heroId, count) == 0) {
                 throw new NotEnoughCardsException(heroId, count,
                         userCardDao.countCards(connection, userId, heroId));

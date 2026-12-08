@@ -18,6 +18,7 @@ import java.util.Objects;
  * @param defenderRewards награды защищающегося
  * @param battleDay       игровые сутки, к которым относятся счётчики
  * @param initialRating   рейтинг для создаваемой записи игрока без боёв
+ * @param countsTowardDailyLimit признак учёта боя в суточном счётчике атак
  */
 public record PvpSettlement(
         long attackerId,
@@ -26,8 +27,33 @@ public record PvpSettlement(
         @NotNull BattleRewards attackerRewards,
         @NotNull BattleRewards defenderRewards,
         @NotNull LocalDate battleDay,
-        int initialRating
+        int initialRating,
+        boolean countsTowardDailyLimit
 ) {
+
+    /**
+     * Создаёт итог боя, учитываемый в суточном счётчике атак.
+     *
+     * @param attackerId      идентификатор атакующего
+     * @param defenderId      идентификатор защищающегося
+     * @param attackerWon     признак победы атакующего
+     * @param attackerRewards награды атакующего
+     * @param defenderRewards награды защищающегося
+     * @param battleDay       игровые сутки, к которым относятся счётчики
+     * @param initialRating   рейтинг для создаваемой записи игрока без боёв
+     */
+    public PvpSettlement(
+            long attackerId,
+            long defenderId,
+            boolean attackerWon,
+            @NotNull BattleRewards attackerRewards,
+            @NotNull BattleRewards defenderRewards,
+            @NotNull LocalDate battleDay,
+            int initialRating
+    ) {
+        this(attackerId, defenderId, attackerWon, attackerRewards, defenderRewards,
+                battleDay, initialRating, true);
+    }
 
     /**
      * Создаёт итог боя с проверкой инвариантов.

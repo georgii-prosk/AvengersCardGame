@@ -212,32 +212,8 @@ class PromoPostgresSmokeTest {
         String code = uniqueCode();
         Long promoCodeId = null;
         try {
-            CommandMessages messages = new CommandMessages();
+            DialogService dialogService = adminDialogService(adminId);
             CallbackCodec codec = new CallbackCodec();
-            TokenGenerator tokens = new RandomTokenGenerator(new SecureRandom());
-            UserService userService = new UserServiceImpl(userRepository);
-            PromoDraftService draftService = new PromoDraftServiceImpl(
-                    promoService, new PromoConfig(10));
-            AdminAccess adminAccess = new ConfigAdminAccess(Set.of(adminId));
-            InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
-            PromoCommand promoCommand = new PromoCommand(
-                    promoService, tokens, codec, messages, "💎", "🧩");
-            PromoCreateCommand createCommand = new PromoCreateCommand(
-                    draftService, adminAccess, heroRepository, tokens, codec, messages,
-                    "💎", "🧩");
-            PromoAdminCommand adminCommand = new PromoAdminCommand(
-                    promoService, adminAccess, tokens, codec, messages);
-            CommandRegistry registry = new CommandRegistry(List.of(
-                    new RegisteringCommand(promoCommand, userService),
-                    new RegisteringCommand(createCommand, userService),
-                    new RegisteringCommand(adminCommand, userService)));
-            DialogService dialogService = new DialogService(
-                    registry,
-                    new InMemoryDialogSessionStore(),
-                    codec,
-                    messages,
-                    clock,
-                    Duration.ofMinutes(30));
 
             String codePrompt = message(dialogService.handle(
                     adminId, adminChatId, "Admin",
@@ -320,6 +296,35 @@ class PromoPostgresSmokeTest {
         } finally {
             cleanup(promoCodeId, adminId, playerId);
         }
+    }
+
+    private DialogService adminDialogService(long adminId) {
+        CommandMessages messages = new CommandMessages();
+        CallbackCodec codec = new CallbackCodec();
+        TokenGenerator tokens = new RandomTokenGenerator(new SecureRandom());
+        UserService userService = new UserServiceImpl(userRepository);
+        PromoDraftService draftService = new PromoDraftServiceImpl(
+                promoService, new PromoConfig(10));
+        AdminAccess adminAccess = new ConfigAdminAccess(Set.of(adminId));
+        InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
+        PromoCommand promoCommand = new PromoCommand(
+                promoService, tokens, codec, messages, "💎", "🧩");
+        PromoCreateCommand createCommand = new PromoCreateCommand(
+                draftService, adminAccess, heroRepository, tokens, codec, messages,
+                "💎", "🧩");
+        PromoAdminCommand adminCommand = new PromoAdminCommand(
+                promoService, adminAccess, tokens, codec, messages);
+        CommandRegistry registry = new CommandRegistry(List.of(
+                new RegisteringCommand(promoCommand, userService),
+                new RegisteringCommand(createCommand, userService),
+                new RegisteringCommand(adminCommand, userService)));
+        return new DialogService(
+                registry,
+                new InMemoryDialogSessionStore(),
+                codec,
+                messages,
+                clock,
+                Duration.ofMinutes(30));
     }
 
     private DatabaseConfig databaseConfig() {

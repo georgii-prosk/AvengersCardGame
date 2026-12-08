@@ -89,9 +89,6 @@ public record GameConfig(
 
     /**
      * Создаёт конфигурацию с настройками боёв и промокодов по умолчанию.
-     * <p>
-     * Перегрузка сохраняет совместимость с кодом, который ещё не знает
-     * о новых разделах конфигурации.
      *
      * @param dailyCooldown           время ожидания между /daily
      * @param notificationInterval    интервал планировщика
@@ -113,34 +110,6 @@ public record GameConfig(
         this(dailyCooldown, notificationInterval, currencyName, currencyEmoji, shardsEmoji,
                 rarityConfigs, marketCommission, BattleConfig.defaults(), PromoConfig.defaults(),
                 DEFAULT_DIALOG_TTL);
-    }
-
-    /**
-     * Создаёт конфигурацию с TTL диалоговой сессии по умолчанию.
-     *
-     * @param dailyCooldown           время ожидания между /daily
-     * @param notificationInterval    интервал планировщика
-     * @param currencyName            название валюты
-     * @param currencyEmoji           эмодзи валюты
-     * @param shardsEmoji             эмодзи кусочков
-     * @param rarityConfigs           экономические параметры редкостей
-     * @param marketCommission        комиссия рынка
-     * @param battle                  настройки боёв, рейтинга и ботов
-     * @param promo                   настройки промокодов
-     */
-    public GameConfig(
-            Duration dailyCooldown,
-            Duration notificationInterval,
-            @NotNull String currencyName,
-            @NotNull String currencyEmoji,
-            @NotNull String shardsEmoji,
-            @NotNull Map<HeroRarity, RarityConfig> rarityConfigs,
-            @NotNull MarketCommission marketCommission,
-            @NotNull BattleConfig battle,
-            @NotNull PromoConfig promo
-    ) {
-        this(dailyCooldown, notificationInterval, currencyName, currencyEmoji, shardsEmoji,
-                rarityConfigs, marketCommission, battle, promo, DEFAULT_DIALOG_TTL);
     }
 
     /**

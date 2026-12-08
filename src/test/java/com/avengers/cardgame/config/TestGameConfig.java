@@ -77,21 +77,6 @@ public final class TestGameConfig {
     }
 
     /**
-     * Создаёт конфигурацию с заданными валютой и комиссией.
-     *
-     * @param currencyName  название валюты
-     * @param currencyEmoji эмодзи валюты
-     * @param shardsEmoji   эмодзи кусочков
-     * @param commission    комиссия рынка в процентах
-     * @return игровая конфигурация
-     */
-    public GameConfig withCurrencyAndCommission(String currencyName, String currencyEmoji,
-                                                String shardsEmoji, int commission) {
-        return new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30), currencyName,
-                currencyEmoji, shardsEmoji, defaultRarities(), new MarketCommission(commission));
-    }
-
-    /**
      * Возвращает параметры редкостей по умолчанию.
      *
      * @return параметры редкостей

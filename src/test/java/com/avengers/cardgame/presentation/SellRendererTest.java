@@ -102,7 +102,9 @@ class SellRendererTest {
     void rendersErrorMessages() {
         Assertions.assertEquals("❌ Цена должна быть от 10 до 100 💎.",
                 renderer.renderInvalidPrice(10, 100, CURRENCY).text());
-        Assertions.assertEquals("❌ У тебя нет этой карточки в коллекции.",
+        Assertions.assertEquals(
+                "❌ Нет свободной копии этой карточки. "
+                        + "Возможно, она стоит в колоде или уже выставлена на рынок.",
                 renderer.renderMissingCard().text());
     }
 }

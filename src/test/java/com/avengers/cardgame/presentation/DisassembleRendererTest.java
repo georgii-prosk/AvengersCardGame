@@ -90,7 +90,9 @@ class DisassembleRendererTest {
     void rendersNotEnoughCards() {
         Message message = renderer.renderNotEnoughCards("Pepper", 2);
 
-        Assertions.assertEquals("❌ У тебя нет столько карточек Pepper. В коллекции: ×2.",
+        Assertions.assertEquals(
+                "❌ Нельзя разобрать Pepper: свободных копий ×2. "
+                        + "Если карточка стоит в колоде, убери её через /deck.",
                 message.text());
     }
 }

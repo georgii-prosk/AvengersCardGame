@@ -1,10 +1,9 @@
 package com.avengers.cardgame.scheduler;
 
-import com.avengers.cardgame.bot.Bot;
 import com.avengers.cardgame.exception.UserNotFoundException;
 import com.avengers.cardgame.model.User;
+import com.avengers.cardgame.notification.DailyNotifier;
 import com.avengers.cardgame.repository.UserRepository;
-import com.avengers.cardgame.messaging.Message;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,16 +16,13 @@ import java.util.List;
  * Задача для периодической отправки уведомлений о доступности ежедневной награды.
  */
 public class DailyNotificationTask implements Runnable {
-    /** Шаблон уведомления */
-    private static final String NOTIFICATION_MESSAGE =
-            "🔔 Ежедневная награда снова доступна!";
 
     /** Логгер. */
     private final Logger log = LoggerFactory.getLogger(DailyNotificationTask.class);
     /** Репозиторий пользователей. */
     private final UserRepository userRepository;
-    /** Бот для отправки сообщений. */
-    private final Bot bot;
+    /** Отправка уведомлений. */
+    private final DailyNotifier notifier;
     /** Время ожидания между командами /daily. */
     private final Duration dailyCooldown;
     /** Часы для получения текущего времени. */
@@ -34,18 +30,18 @@ public class DailyNotificationTask implements Runnable {
 
     /**
      * @param userRepository репозиторий для поиска пользователей
-     * @param bot            бот для отправки сообщений
+     * @param notifier       отправитель уведомлений
      * @param dailyCooldown  время ожидания между командами /daily
      * @param clock          часы для получения текущего времени
      */
     public DailyNotificationTask(
             UserRepository userRepository,
-            Bot bot,
+            DailyNotifier notifier,
             Duration dailyCooldown,
             Clock clock
     ) {
         this.userRepository = userRepository;
-        this.bot = bot;
+        this.notifier = notifier;
         this.dailyCooldown = dailyCooldown;
         this.clock = clock;
     }
@@ -71,7 +67,7 @@ public class DailyNotificationTask implements Runnable {
         List<User> users = userRepository.findUsersToNotify(threshold);
 
         for (User user : users) {
-            bot.sendMessage(new Message(NOTIFICATION_MESSAGE), user.userId());
+            notifier.notifyDailyAvailable(user.userId());
             userRepository.updateDailyNotifiedAt(user.userId(), now);
         }
     }

@@ -74,7 +74,8 @@ public class DisassembleRenderer {
      * @return сообщение о нехватке карточек
      */
     public Message renderNotEnoughCards(@NotNull String heroName, int available) {
-        return new Message("❌ У тебя нет столько карточек %s. В коллекции: ×%d."
+        return new Message(("❌ Нельзя разобрать %s: свободных копий ×%d. "
+                + "Если карточка стоит в колоде, убери её через /deck.")
                 .formatted(heroName, available));
     }
 

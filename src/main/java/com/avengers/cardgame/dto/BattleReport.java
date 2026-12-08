@@ -1,4 +1,4 @@
-package com.avengers.cardgame.service;
+package com.avengers.cardgame.dto;
 
 import com.avengers.cardgame.model.BattleOpponent;
 import com.avengers.cardgame.model.BattleResult;

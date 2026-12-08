@@ -22,6 +22,9 @@ services:
       context: .
       dockerfile: Dockerfile
     image: avengers-card-game:local
+    # При каждом `docker compose up` сначала пересобирать образ из текущих исходников,
+    # чтобы не запускать старый jar после изменений.
+    pull_policy: build
     depends_on:
       postgres:
         condition: service_healthy

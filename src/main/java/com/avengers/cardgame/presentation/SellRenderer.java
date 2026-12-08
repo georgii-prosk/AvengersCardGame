@@ -69,7 +69,8 @@ public class SellRenderer {
      * @return сообщение об отсутствии карточки для продажи
      */
     public Message renderMissingCard() {
-        return new Message("❌ У тебя нет этой карточки в коллекции.");
+        return new Message("❌ Нет свободной копии этой карточки. "
+                + "Возможно, она стоит в колоде или уже выставлена на рынок.");
     }
 
     /**

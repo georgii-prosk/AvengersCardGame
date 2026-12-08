@@ -115,8 +115,12 @@ public final class PromoCreateCommand extends StatefulCommand<
     }
 
     @Override
-    protected List<Outgoing> cancelEffects(CommandContext ctx) {
+    protected void cleanup(CommandContext ctx) {
         promoDraftService.cancel(ctx.userId());
+    }
+
+    @Override
+    protected List<Outgoing> switchAwayEffects(CommandContext ctx) {
         return super.cancelEffects(ctx);
     }
 }

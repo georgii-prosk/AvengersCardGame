@@ -30,6 +30,9 @@ public class PostgresMarketRepository extends JdbcSupport implements MarketRepos
     /** DAO пользователей. */
     private final UserDao userDao = new UserDao();
 
+    /** DAO слотов колоды. */
+    private final DeckSlotDao deckSlotDao = new DeckSlotDao();
+
     /**
      * @param connectionFactory фабрика соединений с БД
      */
@@ -40,6 +43,12 @@ public class PostgresMarketRepository extends JdbcSupport implements MarketRepos
     @Override
     public @NotNull MarketListing createListing(long sellerId, long heroId, int price) throws AppException {
         return inTransaction(connection -> {
+            int occupied = deckSlotDao.countSlots(connection, sellerId, heroId);
+            int copies = userCardDao.countCards(connection, sellerId, heroId);
+            if (copies - occupied < 1) {
+                throw new NotEnoughCardsException(heroId, 1,
+                        Math.max(0, copies - occupied));
+            }
             if (userCardDao.removeCard(connection, sellerId, heroId, 1) == 0) {
                 throw new NotEnoughCardsException(heroId, 1,
                         userCardDao.countCards(connection, sellerId, heroId));

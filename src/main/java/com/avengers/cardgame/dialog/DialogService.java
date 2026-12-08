@@ -182,7 +182,12 @@ public final class DialogService {
     ) {
         List<Outgoing> effects = new ArrayList<>();
         if (data.activeCommand() != null) {
-            effects.addAll(data.activeCommand().cancel(ctx).effects());
+            ActiveCommand active = data.activeCommand();
+            if (isCancelCommand(event.command())) {
+                effects.addAll(active.cancel(ctx).effects());
+            } else {
+                effects.addAll(active.switchAway(ctx).effects());
+            }
         }
 
         try {
@@ -259,6 +264,10 @@ public final class DialogService {
 
     private Outgoing expiredMessage(CommandContext ctx) {
         return new Outgoing(ctx.chatId(), new Message(messages.sessionExpired()));
+    }
+
+    private boolean isCancelCommand(Command command) {
+        return "/cancel".equalsIgnoreCase(command.name().value());
     }
 
     private Object lockFor(long userId) {

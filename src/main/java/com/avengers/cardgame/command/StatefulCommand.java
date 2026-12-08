@@ -76,10 +76,29 @@ public abstract class StatefulCommand<S, E, D> implements Command {
     }
 
     /**
-     * Формирует сообщения при отмене сценария.
+     * Выполняет очистку состояния сценария.
+     * <p>
+     * Вызывается и при явной отмене, и при тихом переходе к другой команде.
+     */
+    protected void cleanup(CommandContext ctx) {
+    }
+
+    /**
+     * Формирует сообщения при явной отмене сценария.
      */
     protected List<Outgoing> cancelEffects(CommandContext ctx) {
+        cleanup(ctx);
         return List.of(new Outgoing(ctx.chatId(), new Message(messages.cancelled())));
+    }
+
+    /**
+     * Формирует сообщения при переходе к другой команде.
+     * <p>
+     * По умолчанию завершает сценарий тихо, но выполняет очистку.
+     */
+    protected List<Outgoing> switchAwayEffects(CommandContext ctx) {
+        cleanup(ctx);
+        return List.of();
     }
 
     protected CommandMessages messages() {

@@ -1,5 +1,6 @@
 package com.avengers.cardgame;
 
+import com.avengers.cardgame.bot.Bot;
 import com.avengers.cardgame.bot.TelegramBot;
 import com.avengers.cardgame.command.CallbackCodec;
 import com.avengers.cardgame.command.CommandMessages;
@@ -16,24 +17,46 @@ import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.dialog.DialogService;
 import com.avengers.cardgame.dialog.InMemoryDialogSessionStore;
 import com.avengers.cardgame.exception.ConfigurationException;
+import com.avengers.cardgame.notification.BattleNotificationSender;
+import com.avengers.cardgame.notification.BattleNotifier;
+import com.avengers.cardgame.notification.DailyNotificationSender;
+import com.avengers.cardgame.notification.DailyNotifier;
+import com.avengers.cardgame.presentation.BattleRenderer;
+import com.avengers.cardgame.repository.BattleHistoryRepository;
+import com.avengers.cardgame.repository.BattleRepository;
+import com.avengers.cardgame.repository.DeckRepository;
 import com.avengers.cardgame.repository.HeroRepository;
 import com.avengers.cardgame.repository.MarketRepository;
 import com.avengers.cardgame.repository.PromoRepository;
 import com.avengers.cardgame.repository.UserCardRepository;
 import com.avengers.cardgame.repository.UserRepository;
+import com.avengers.cardgame.repository.impl.PostgresBattleHistoryRepository;
+import com.avengers.cardgame.repository.impl.PostgresBattleRepository;
+import com.avengers.cardgame.repository.impl.PostgresDeckRepository;
 import com.avengers.cardgame.repository.impl.PostgresMarketRepository;
 import com.avengers.cardgame.repository.impl.PostgresPromoRepository;
 import com.avengers.cardgame.repository.impl.PostgresUserCardRepository;
 import com.avengers.cardgame.repository.impl.PostgresUserRepository;
-import com.avengers.cardgame.service.CardService;
 import com.avengers.cardgame.service.AdminAccess;
+import com.avengers.cardgame.service.BattleService;
+import com.avengers.cardgame.service.CardService;
+import com.avengers.cardgame.service.DeckService;
 import com.avengers.cardgame.service.HeroService;
 import com.avengers.cardgame.service.MarketService;
 import com.avengers.cardgame.service.PromoDraftService;
 import com.avengers.cardgame.service.PromoService;
 import com.avengers.cardgame.service.UserService;
+import com.avengers.cardgame.service.impl.BattleDayProvider;
+import com.avengers.cardgame.service.impl.BattleDeckLoader;
+import com.avengers.cardgame.service.impl.BattleEngineImpl;
+import com.avengers.cardgame.service.impl.BattleGuard;
+import com.avengers.cardgame.service.impl.BattleReportFactory;
+import com.avengers.cardgame.service.impl.BattleRewardsPolicyImpl;
+import com.avengers.cardgame.service.impl.BattleServiceImpl;
+import com.avengers.cardgame.service.impl.BotDeckFactory;
 import com.avengers.cardgame.service.impl.CardServiceImpl;
 import com.avengers.cardgame.service.impl.ConfigAdminAccess;
+import com.avengers.cardgame.service.impl.DeckServiceImpl;
 import com.avengers.cardgame.service.impl.HeroServiceImpl;
 import com.avengers.cardgame.service.impl.MarketServiceImpl;
 import com.avengers.cardgame.service.impl.PromoDraftServiceImpl;
@@ -47,6 +70,7 @@ import java.time.Clock;
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.atomic.AtomicReference;
 import com.avengers.cardgame.scheduler.DailyNotificationTask;
 import com.avengers.cardgame.scheduler.TaskScheduler;
 import com.avengers.cardgame.repository.impl.InMemoryHeroRepository;
@@ -85,20 +109,54 @@ public class AvengersCardGameApplication {
         UserCardRepository userCardRepository = new PostgresUserCardRepository(connectionFactory);
         MarketRepository marketRepository = new PostgresMarketRepository(connectionFactory);
         PromoRepository promoRepository = new PostgresPromoRepository(connectionFactory);
+        DeckRepository deckRepository = new PostgresDeckRepository(connectionFactory);
+        BattleRepository battleRepository = new PostgresBattleRepository(connectionFactory);
+        BattleHistoryRepository battleHistoryRepository =
+                new PostgresBattleHistoryRepository(connectionFactory);
 
         // 4. Создание сервисов
         UserService userService = new UserServiceImpl(userRepository);
         HeroService heroService = new HeroServiceImpl(heroRepository, new Random());
+        DeckService deckService = new DeckServiceImpl(deckRepository, userCardRepository);
         CardService cardService = new CardServiceImpl(userService, userCardRepository,
-                heroService, heroRepository, gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
-                new Random(), Clock.systemUTC());
+                deckService, heroService, heroRepository, gameConfig.dailyCooldown(),
+                gameConfig.rarityConfigs(), new Random(), Clock.systemUTC());
         MarketService marketService = new MarketServiceImpl(userRepository, marketRepository,
-                heroRepository, gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
+                heroRepository, userCardRepository, deckService,
+                gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
         PromoService promoService = new PromoServiceImpl(
                 promoRepository, heroService, Clock.systemUTC());
         PromoDraftService promoDraftService = new PromoDraftServiceImpl(
                 promoService, gameConfig.promo());
         AdminAccess adminAccess = new ConfigAdminAccess(config.adminIds());
+        BattleRenderer battleRenderer = new BattleRenderer(gameConfig.currencyEmoji());
+        AtomicReference<Bot> messageSenderRef = new AtomicReference<>();
+        BattleNotifier battleNotifier = new BattleNotificationSender(
+                battleRenderer, messageSenderRef::get);
+        BattleService battleService = new BattleServiceImpl(
+                battleRepository,
+                battleHistoryRepository,
+                new BattleDeckLoader(deckService, heroRepository),
+                userService,
+                new BattleEngineImpl(
+                        gameConfig.battle().critChancePercent(),
+                        gameConfig.battle().critMultiplier(),
+                        new Random()),
+                new BotDeckFactory(heroService, new Random()),
+                new BattleRewardsPolicyImpl(gameConfig.battle()),
+                battleNotifier,
+                new BattleReportFactory(
+                        gameConfig.battle().dailyPvpRewardLimit(),
+                        gameConfig.battle().dailyBotRewardLimit()),
+                new BattleDayProvider(
+                        gameConfig.battle().dayStartHour(), Clock.systemUTC()),
+                new BattleGuard(),
+                gameConfig.battle().initialRating(),
+                gameConfig.battle().dailyBotRewardLimit(),
+                gameConfig.battle().battleCooldownSeconds(),
+                gameConfig.battle().antiFarmCooldownSeconds(),
+                Clock.systemUTC(),
+                new Random());
 
         // 5. Настройка обработки команд
         CommandMessages commandMessages = new CommandMessages();
@@ -106,8 +164,8 @@ public class AvengersCardGameApplication {
         TokenGenerator tokenGenerator = new RandomTokenGenerator(new SecureRandom());
         CommandRegistration registration = new CommandRegistration(
                 userService, cardService, marketService, promoService, promoDraftService,
-                adminAccess, userCardRepository, heroRepository, gameConfig,
-                tokenGenerator, callbackCodec, commandMessages);
+                adminAccess, userCardRepository, heroRepository, deckService, battleService,
+                battleRenderer, gameConfig, tokenGenerator, callbackCodec, commandMessages);
         CommandRegistry registry = registration.registry();
 
         DialogService dialogService = new DialogService(
@@ -119,12 +177,14 @@ public class AvengersCardGameApplication {
                 gameConfig.dialogTtl()
         );
         TelegramBot bot = new TelegramBot(config.botToken(), dialogService);
+        messageSenderRef.set(bot);
+        DailyNotifier dailyNotifier = new DailyNotificationSender(bot);
 
         // 6. Настройка планировщика фоновых задач
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
         TaskScheduler taskScheduler = new TaskScheduler(executor);
         DailyNotificationTask dailyNotificationTask = new DailyNotificationTask(
-                userRepository, bot, gameConfig.dailyCooldown(), Clock.systemUTC()
+                userRepository, dailyNotifier, gameConfig.dailyCooldown(), Clock.systemUTC()
         );
 
         taskScheduler.scheduleWithFixedDelay(dailyNotificationTask, gameConfig.notificationInterval());

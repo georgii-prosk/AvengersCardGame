@@ -8,9 +8,6 @@ package com.avengers.cardgame.exception;
  */
 public class OpponentUnavailableException extends AppException {
 
-    /** Идентификатор соперника; {@code 0} — соперников нет. */
-    private final long opponentId;
-
     /**
      * Создаёт ошибку для случая, когда подходящих соперников нет.
      */
@@ -25,13 +22,5 @@ public class OpponentUnavailableException extends AppException {
         super(opponentId == 0
                 ? "No opponents available"
                 : "Opponent is unavailable: opponentId=" + opponentId);
-        this.opponentId = opponentId;
-    }
-
-    /**
-     * @return идентификатор недоступного соперника или {@code 0}, если соперников нет
-     */
-    public long opponentId() {
-        return opponentId;
     }
 }

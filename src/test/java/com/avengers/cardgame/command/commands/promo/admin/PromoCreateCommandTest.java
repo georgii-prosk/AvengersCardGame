@@ -307,6 +307,18 @@ class PromoCreateCommandTest {
                 () -> draftService.get(ADMIN_ID));
     }
 
+    @Test
+    @DisplayName("Переход к другой команде удаляет черновик и сообщает об отмене")
+    void switchAwayRemovesDraftAndReportsCancellation() throws Exception {
+        ActiveCommand active = startAsAdmin();
+
+        CommandOutcome outcome = active.switchAway(context(ADMIN_ID));
+
+        Assertions.assertEquals("Действие отменено.", message(outcome));
+        Assertions.assertThrows(PromoDraftNotFoundException.class,
+                () -> draftService.get(ADMIN_ID));
+    }
+
     private ActiveCommand startAsAdmin() throws Exception {
         CommandStart start = command.start(context(ADMIN_ID), List.of());
         Assertions.assertEquals(

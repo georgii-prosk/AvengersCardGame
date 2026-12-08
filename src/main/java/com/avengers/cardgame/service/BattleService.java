@@ -1,6 +1,8 @@
 package com.avengers.cardgame.service;
 
 import com.avengers.cardgame.config.BotLevelConfig;
+import com.avengers.cardgame.dto.BattleReport;
+import com.avengers.cardgame.exception.BattleCooldownException;
 import com.avengers.cardgame.exception.BattleInProgressException;
 import com.avengers.cardgame.exception.DeckIncompleteException;
 import com.avengers.cardgame.exception.OpponentUnavailableException;
@@ -81,10 +83,12 @@ public interface BattleService {
      * @return отчёт о бое
      * @throws DeckIncompleteException   если колода игрока неполная
      * @throws BattleInProgressException если бой этого игрока уже обрабатывается
+     * @throws BattleCooldownException   если кулдаун между боями ещё не истёк
      * @throws UserNotFoundException     если игрок не найден при применении итога
      */
     @NotNull BattleReport battleBot(long userId, @NotNull BotLevelConfig level)
-            throws DeckIncompleteException, BattleInProgressException, UserNotFoundException;
+            throws DeckIncompleteException, BattleInProgressException,
+            BattleCooldownException, UserNotFoundException;
 
     /**
      * Проводит бой со случайным соперником.
@@ -97,11 +101,12 @@ public interface BattleService {
      * @throws DeckIncompleteException       если колода игрока неполная
      * @throws OpponentUnavailableException  если подходящих соперников нет
      * @throws BattleInProgressException     если бой этого игрока уже обрабатывается
+     * @throws BattleCooldownException       если кулдаун между боями ещё не истёк
      * @throws UserNotFoundException         если участник не найден при применении итога
      */
     @NotNull BattleReport battleRandom(long userId)
             throws DeckIncompleteException, OpponentUnavailableException,
-            BattleInProgressException, UserNotFoundException;
+            BattleInProgressException, BattleCooldownException, UserNotFoundException;
 
     /**
      * Проводит бой с выбранным соперником.
@@ -115,9 +120,10 @@ public interface BattleService {
      * @throws DeckIncompleteException      если колода игрока неполная
      * @throws OpponentUnavailableException если соперник недоступен
      * @throws BattleInProgressException    если бой этого игрока уже обрабатывается
+     * @throws BattleCooldownException      если кулдаун между боями ещё не истёк
      * @throws UserNotFoundException        если участник не найден при применении итога
      */
     @NotNull BattleReport battle(long userId, long opponentId)
             throws DeckIncompleteException, OpponentUnavailableException,
-            BattleInProgressException, UserNotFoundException;
+            BattleInProgressException, BattleCooldownException, UserNotFoundException;
 }
