@@ -46,12 +46,4 @@ public class InMemoryHeroRepository implements HeroRepository {
         storage.put(hero.id(), hero);
     }
 
-    /**
-     * Возвращает количество сохранённых героев.
-     *
-     * @return количество героев
-     */
-    public int size() {
-        return storage.size();
-    }
 }

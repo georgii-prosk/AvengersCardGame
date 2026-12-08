@@ -1,16 +1,51 @@
+name: avengers-card-game
+
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: avengers-postgres
     environment:
       POSTGRES_DB: avengers
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
     restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: avengers-card-game:local
+    # При каждом `docker compose up` сначала пересобирать образ из текущих исходников,
+    # чтобы не запускать старый jar после изменений.
+    pull_policy: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Внутри compose-сети база доступна по имени сервиса, а не по localhost.
+      DB_URL: jdbc:postgresql://postgres:5432/avengers
+
+      # Значения по умолчанию для локального docker-запуска.
+      DAILY_COOLDOWN_MINUTES: ${DAILY_COOLDOWN_MINUTES:-1440}
+      DAILY_NOTIFICATION_INTERVAL_MINUTES: ${DAILY_NOTIFICATION_INTERVAL_MINUTES:-30}
+      DIALOG_TTL_MINUTES: ${DIALOG_TTL_MINUTES:-30}
+      PROMO_MAX_REWARDS: ${PROMO_MAX_REWARDS:-10}
+    init: true
+    stop_grace_period: 15s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
 volumes:
   pgdata:

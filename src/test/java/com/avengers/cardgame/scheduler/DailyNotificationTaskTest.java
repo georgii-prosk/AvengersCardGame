@@ -1,48 +1,51 @@
 package com.avengers.cardgame.scheduler;
 
-import com.avengers.cardgame.bot.Bot;
 import com.avengers.cardgame.config.GameConfig;
-import com.avengers.cardgame.fakes.FakeBot;
+import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.model.PlayerName;
-import com.avengers.cardgame.model.User;
+import com.avengers.cardgame.model.TestUser;
+import com.avengers.cardgame.notification.DailyNotifier;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Тесты для {@link DailyNotificationTask}. */
 class DailyNotificationTaskTest {
 
     private final Instant NOW_INSTANT = Instant.parse("2026-10-21T12:00:00Z");
     private final LocalDateTime NOW = LocalDateTime.ofInstant(NOW_INSTANT, ZoneOffset.UTC);
-    private static final String NOTIFICATION = "🔔 Ежедневная награда снова доступна!";
 
     private InMemoryUserRepository userRepository;
-    private FakeBot bot;
+    private List<Long> notified;
+    private DailyNotifier notifier;
     private GameConfig config;
     private Clock clock;
 
     @BeforeEach
     void setUp() {
         userRepository = new InMemoryUserRepository();
-        bot = new FakeBot();
-        config = new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30));
+        notified = new ArrayList<>();
+        notifier = notified::add;
+        config = new TestGameConfig().defaultConfig();
         clock = Clock.fixed(NOW_INSTANT, ZoneOffset.UTC);
     }
 
-    private DailyNotificationTask task(Bot taskBot) {
-        return new DailyNotificationTask(userRepository, taskBot, config, clock);
+    private DailyNotificationTask task(DailyNotifier taskNotifier) {
+        return new DailyNotificationTask(
+                userRepository, taskNotifier, config.dailyCooldown(), clock);
     }
 
     private void saveUser(LocalDateTime lastDailyAt, LocalDateTime notifiedAt) throws Exception {
-        userRepository.save(User.of(1L, PlayerName.of("Hero"), null, 0, 0,
+        userRepository.save(TestUser.of(1L, PlayerName.of("Hero"), null, 0, 0,
                 LocalDateTime.now(), LocalDateTime.now(), lastDailyAt, notifiedAt));
     }
 
@@ -51,11 +54,10 @@ class DailyNotificationTaskTest {
     void notifiesUserWhenCooldownPassed() throws Exception {
         saveUser(NOW.minusHours(25), null);
 
-        task(bot).run();
+        task(notifier).run();
 
-        Assertions.assertEquals(1, bot.count());
-        Assertions.assertEquals(NOTIFICATION, bot.lastSent().message().text());
-        Assertions.assertEquals(1L, bot.sent().getFirst().chatId());
+        Assertions.assertEquals(1, notified.size());
+        Assertions.assertEquals(1L, notified.getFirst());
     }
 
     @Test
@@ -63,9 +65,9 @@ class DailyNotificationTaskTest {
     void notifiesExactlyAtCooldownBoundary() throws Exception {
         saveUser(NOW.minusHours(24), null);
 
-        task(bot).run();
+        task(notifier).run();
 
-        Assertions.assertEquals(1, bot.count());
+        Assertions.assertEquals(1, notified.size());
     }
 
     @Test
@@ -73,9 +75,9 @@ class DailyNotificationTaskTest {
     void doesNotNotifyBeforeCooldown() throws Exception {
         saveUser(NOW.minusHours(23), null);
 
-        task(bot).run();
+        task(notifier).run();
 
-        Assertions.assertEquals(0, bot.count());
+        Assertions.assertEquals(0, notified.size());
     }
 
     @Test
@@ -83,21 +85,21 @@ class DailyNotificationTaskTest {
     void doesNotNotifyUsersWithoutDaily() throws Exception {
         saveUser(null, null);
 
-        task(bot).run();
+        task(notifier).run();
 
-        Assertions.assertEquals(0, bot.count());
+        Assertions.assertEquals(0, notified.size());
     }
 
     @Test
     @DisplayName("Записывает время уведомления и не отправляет повторно")
     void marksNotifiedAndDoesNotRepeat() throws Exception {
         saveUser(NOW.minusHours(30), null);
-        DailyNotificationTask task = task(bot);
+        DailyNotificationTask task = task(notifier);
 
         task.run();
         task.run();
 
-        Assertions.assertEquals(1, bot.count());
+        Assertions.assertEquals(1, notified.size());
         Assertions.assertEquals(NOW, userRepository.findByUserId(1L).orElseThrow().dailyNotifiedAt());
     }
 
@@ -106,9 +108,9 @@ class DailyNotificationTaskTest {
     void skipsAlreadyNotified() throws Exception {
         saveUser(NOW.minusHours(30), NOW.minusHours(5));
 
-        task(bot).run();
+        task(notifier).run();
 
-        Assertions.assertEquals(0, bot.count());
+        Assertions.assertEquals(0, notified.size());
     }
 
     @Test
@@ -116,8 +118,8 @@ class DailyNotificationTaskTest {
     void notifiesAgainAfterNewDaily() throws Exception {
         saveUser(NOW.minusHours(25), NOW.minusHours(50));
 
-        task(bot).run();
+        task(notifier).run();
 
-        Assertions.assertEquals(1, bot.count());
+        Assertions.assertEquals(1, notified.size());
     }
 }

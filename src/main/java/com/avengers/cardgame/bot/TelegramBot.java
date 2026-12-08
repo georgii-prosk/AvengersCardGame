@@ -1,9 +1,11 @@
 package com.avengers.cardgame.bot;
 
+import com.avengers.cardgame.command.UserInput;
+import com.avengers.cardgame.dialog.DialogService;
 import com.avengers.cardgame.exception.BotException;
 import com.avengers.cardgame.messaging.Button;
 import com.avengers.cardgame.messaging.Message;
-import com.avengers.cardgame.service.MessageProcessingService;
+import com.avengers.cardgame.messaging.Outgoing;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,16 +37,16 @@ public final class TelegramBot extends DefaultLongPollingUpdateConsumer implemen
 
     /** Клиент для работы с Telegram API. */
     private final TelegramClient telegramClient;
-    /** Обработчик входящих сообщений. */
-    private final MessageProcessingService logic;
+    /** Обработчик диалогов. */
+    private final DialogService dialogService;
 
     /**
      * @param token токен бота
-     * @param logic обработчик логики
+     * @param dialogService обработчик диалогов
      */
-    public TelegramBot(String token, MessageProcessingService logic) {
+    public TelegramBot(String token, DialogService dialogService) {
         this.telegramClient = new OkHttpTelegramClient(token);
-        this.logic = logic;
+        this.dialogService = dialogService;
     }
 
     @Override
@@ -69,7 +71,10 @@ public final class TelegramBot extends DefaultLongPollingUpdateConsumer implemen
             long userId = update.getMessage().getFrom().getId();
             String userName = update.getMessage().getFrom().getUserName();
 
-            logic.processMessage(userId, userName, chatId, update.getMessage().getText(), this);
+            List<Outgoing> effects = dialogService.handle(
+                    userId, chatId, userName,
+                    new UserInput(UserInput.Source.MESSAGE, update.getMessage().getText()));
+            send(effects);
         } catch (Exception exception) {
             log.error("Unexpected error while consuming update", exception);
         }
@@ -77,14 +82,28 @@ public final class TelegramBot extends DefaultLongPollingUpdateConsumer implemen
 
     /**
      * Обрабатывает нажатие на inline-кнопку.
-     * Преобразует callback-данные в обычную текстовую команду и передает в общий обработчик.
+     * Callback-данные передаются в общий обработчик диалогов.
      */
     private void handleCallback(CallbackQuery query) {
         acknowledgeCallbackQuery(query.getId());
         if (query.getMessage() == null || query.getData() == null) return;
 
-        logic.processMessage(query.getFrom().getId(), query.getFrom().getUserName(),
-                query.getMessage().getChatId(), query.getData(), this);
+        List<Outgoing> effects = dialogService.handle(
+                query.getFrom().getId(),
+                query.getMessage().getChatId(),
+                query.getFrom().getUserName(),
+                new UserInput(UserInput.Source.CALLBACK, query.getData()));
+        send(effects);
+    }
+
+    private void send(List<Outgoing> effects) {
+        for (Outgoing outgoing : effects) {
+            try {
+                sendMessage(outgoing.message(), outgoing.chatId());
+            } catch (RuntimeException exception) {
+                log.error("Failed to send outgoing message to chat {}", outgoing.chatId(), exception);
+            }
+        }
     }
 
     /**
