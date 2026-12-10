@@ -1,6 +1,8 @@
 package com.avengers.cardgame;
 
 import com.avengers.cardgame.bot.Bot;
+import com.avengers.cardgame.bot.CompositeBot;
+import com.avengers.cardgame.bot.DiscordBot;
 import com.avengers.cardgame.bot.TelegramBot;
 import com.avengers.cardgame.command.CallbackCodec;
 import com.avengers.cardgame.command.CommandMessages;
@@ -67,6 +69,8 @@ import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -177,8 +181,20 @@ public class AvengersCardGameApplication {
                 gameConfig.dialogTtl()
         );
         TelegramBot bot = new TelegramBot(config.botToken(), dialogService);
-        messageSenderRef.set(bot);
-        DailyNotifier dailyNotifier = new DailyNotificationSender(bot);
+
+        // Discord подключается дополнительно, если задан его токен
+        DiscordBot discordBot = startDiscordBot(config.discordToken(), dialogService);
+
+        List<Bot> activeBots = new ArrayList<>();
+        activeBots.add(bot);
+        if (discordBot != null) {
+            activeBots.add(discordBot);
+        }
+        Bot notificationBot = activeBots.size() == 1
+                ? activeBots.get(0)
+                : new CompositeBot(activeBots);
+        messageSenderRef.set(notificationBot);
+        DailyNotifier dailyNotifier = new DailyNotificationSender(notificationBot);
 
         // 6. Настройка планировщика фоновых задач
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
@@ -190,13 +206,40 @@ public class AvengersCardGameApplication {
         taskScheduler.scheduleWithFixedDelay(dailyNotificationTask, gameConfig.notificationInterval());
         taskScheduler.scheduleWithFixedDelay(dialogService::cleanupExpired, gameConfig.dialogTtl());
 
-        // Корректная остановка планировщика при выключении приложения
+        // Корректная остановка планировщика и Discord при выключении приложения
         Runtime.getRuntime().addShutdownHook(
                 new Thread(taskScheduler::stop, "scheduler-shutdown")
         );
+        if (discordBot != null) {
+            Runtime.getRuntime().addShutdownHook(
+                    new Thread(discordBot::stop, "discord-shutdown")
+            );
+        }
 
         // 7. Запуск бота
         startBot(config.botToken(), bot);
+    }
+
+    /**
+     * Подключает Discord-бота, если задан токен.
+     *
+     * @param token         токен Discord-бота, может быть {@code null}
+     * @param dialogService обработчик диалогов
+     * @return запущенный бот или {@code null}, если Discord отключён или не запустился
+     */
+    private DiscordBot startDiscordBot(String token, DialogService dialogService) {
+        if (token == null) {
+            log.info("Discord bot is disabled: DISCORD_TOKEN is not set");
+            return null;
+        }
+        DiscordBot discordBot = new DiscordBot(token, dialogService);
+        try {
+            discordBot.start();
+            return discordBot;
+        } catch (RuntimeException exception) {
+            log.error("Failed to start Discord bot", exception);
+            return null;
+        }
     }
 
     /**

@@ -23,6 +23,9 @@ public class EnvironmentConfigReader implements ConfigProvider {
     /** Имя переменной окружения с токеном Telegram-бота. */
     private static final String BOT_TOKEN = "BOT_TOKEN";
 
+    /** Имя необязательной переменной окружения с токеном Discord-бота. */
+    private static final String DISCORD_TOKEN = "DISCORD_TOKEN";
+
     /** Имя переменной окружения с JDBC URL базы данных. */
     private static final String DB_URL = "DB_URL";
 
@@ -179,7 +182,8 @@ public class EnvironmentConfigReader implements ConfigProvider {
         } catch (IllegalArgumentException exception) {
             throw new InvalidConfigurationException("GAME_CONFIG", exception.getMessage(), exception);
         }
-        return new AppConfig(require(BOT_TOKEN), database, game, readAdminIds());
+        return new AppConfig(
+                require(BOT_TOKEN), readOptional(DISCORD_TOKEN), database, game, readAdminIds());
     }
 
     /**
@@ -314,6 +318,18 @@ public class EnvironmentConfigReader implements ConfigProvider {
         String value = envSource.get(name);
         if (value == null || value.isBlank()) throw new MissingEnvironmentVariableException(name);
         return value;
+    }
+
+    /**
+     * Читает необязательную переменную окружения.
+     *
+     * @param name имя переменной
+     * @return значение переменной или {@code null}, если переменная не задана
+     *         либо содержит только пробелы
+     */
+    private String readOptional(String name) {
+        String value = envSource.get(name);
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     /**

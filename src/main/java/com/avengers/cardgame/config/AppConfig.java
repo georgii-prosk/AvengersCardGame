@@ -1,6 +1,7 @@
 package com.avengers.cardgame.config;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Set;
@@ -8,13 +9,15 @@ import java.util.Set;
 /**
  * Корневая конфигурация приложения.
  *
- * @param botToken токен Telegram-бота
- * @param database параметры подключения к базе данных
- * @param game     игровые настройки (кулдауны, интервалы планировщика)
- * @param adminIds идентификаторы администраторов; пустое множество отключает админ-команды
+ * @param botToken     токен Telegram-бота
+ * @param discordToken токен Discord-бота; {@code null}, если Discord отключён
+ * @param database     параметры подключения к базе данных
+ * @param game         игровые настройки (кулдауны, интервалы планировщика)
+ * @param adminIds     идентификаторы администраторов; пустое множество отключает админ-команды
  */
 public record AppConfig(
         String botToken,
+        @Nullable String discordToken,
         DatabaseConfig database,
         GameConfig game,
         @NotNull Set<Long> adminIds
