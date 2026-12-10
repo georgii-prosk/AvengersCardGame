@@ -53,6 +53,25 @@ class EnvironmentConfigReaderTest {
     }
 
     @Test
+    @DisplayName("Читает необязательный токен Discord")
+    void readsDiscordToken() throws ConfigurationException {
+        Map<String, String> env = validEnv();
+        env.put("DISCORD_TOKEN", "discord-token");
+
+        AppConfig config = readerWith(env).read();
+
+        Assertions.assertEquals("discord-token", config.discordToken());
+    }
+
+    @Test
+    @DisplayName("Оставляет Discord отключённым, если токен не задан")
+    void discordTokenIsNullWhenNotSet() throws ConfigurationException {
+        AppConfig config = readerWith(validEnv()).read();
+
+        Assertions.assertNull(config.discordToken());
+    }
+
+    @Test
     @DisplayName("Бросает MissingEnvironmentVariableException, если BOT_TOKEN не задан")
     void throwsWhenBotTokenMissing() {
         Map<String, String> env = validEnv();
@@ -168,6 +187,25 @@ class EnvironmentConfigReaderTest {
         AppConfig config = readerWith(validEnv()).read();
 
         Assertions.assertEquals(Duration.ofMinutes(1440), config.game().dailyCooldown());
+    }
+
+    @Test
+    @DisplayName("Использует TTL диалога по умолчанию, если переменная не задана")
+    void usesDefaultDialogTtlWhenNotSet() throws ConfigurationException {
+        AppConfig config = readerWith(validEnv()).read();
+
+        Assertions.assertEquals(Duration.ofMinutes(30), config.game().dialogTtl());
+    }
+
+    @Test
+    @DisplayName("Читает настраиваемый TTL диалога")
+    void readsCustomDialogTtl() throws ConfigurationException {
+        Map<String, String> env = validEnv();
+        env.put("DIALOG_TTL_MINUTES", "5");
+
+        AppConfig config = readerWith(env).read();
+
+        Assertions.assertEquals(Duration.ofMinutes(5), config.game().dialogTtl());
     }
 
     @Test

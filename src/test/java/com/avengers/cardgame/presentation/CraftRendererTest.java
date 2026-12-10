@@ -2,6 +2,7 @@ package com.avengers.cardgame.presentation;
 
 import com.avengers.cardgame.config.GameConfig;
 import com.avengers.cardgame.config.TestGameConfig;
+import com.avengers.cardgame.fakes.FakeCallbacks;
 import com.avengers.cardgame.messaging.Message;
 import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
@@ -10,48 +11,36 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-
 /**
  * Тесты для {@link CraftRenderer}.
  */
 class CraftRendererTest {
 
-    /** Эмодзи кусочков. */
     private static final String SHARDS_EMOJI = "🧩";
-
-    /** Игровая конфигурация для тестов. */
-    private final GameConfig GAME_CONFIG =
-            new TestGameConfig().defaultConfig();
-
-    /** Герой для тестов. */
-    private final Hero HERO =
+    private static final GameConfig GAME_CONFIG = new TestGameConfig().defaultConfig();
+    private static final Hero HERO =
             new Hero(1L, "Pepper", HeroRarity.COMMON, 5, 15, 20, "c");
 
-    /** Рендерер крафта. */
     private final CraftRenderer renderer = new CraftRenderer();
+    private final FakeCallbacks callbacks = new FakeCallbacks();
 
-    /**
-     * Проверяет меню выбора редкости.
-     */
     @Test
     @DisplayName("Формирует меню выбора редкости")
     void rendersMenu() {
-        Message message = renderer.renderMenu(50, SHARDS_EMOJI, GAME_CONFIG);
+        Message message = renderer.renderMenu(
+                50, SHARDS_EMOJI, GAME_CONFIG.rarityConfigs(), callbacks);
 
         Assertions.assertEquals("🔨 Выбери редкость для крафта. Твой баланс кусочков: 50 🧩.",
                 message.text());
         Assertions.assertEquals(2, message.buttons().size());
-        Assertions.assertEquals("/craft_make COMMON",
+        Assertions.assertEquals("rarity:COMMON",
                 message.buttons().getFirst().getFirst().callbackData());
-        Assertions.assertEquals("/craft_make LEGENDARY",
+        Assertions.assertEquals("rarity:LEGENDARY",
                 message.buttons().getLast().getLast().callbackData());
         Assertions.assertEquals("⚪ Обычная — 5 🧩",
                 message.buttons().getFirst().getFirst().text());
     }
 
-    /**
-     * Проверяет сообщение об успешном крафте.
-     */
     @Test
     @DisplayName("Формирует сообщение об успешном крафте")
     void rendersCraftSuccess() {
@@ -68,9 +57,6 @@ class CraftRendererTest {
                 Остаток кусочков: 45.""", message.text());
     }
 
-    /**
-     * Проверяет сообщение о нехватке кусочков.
-     */
     @Test
     @DisplayName("Формирует сообщение о нехватке кусочков")
     void rendersInsufficientShards() {

@@ -8,6 +8,7 @@ import com.avengers.cardgame.exception.InvalidPriceException;
 import com.avengers.cardgame.exception.ListingUnavailableException;
 import com.avengers.cardgame.exception.NotEnoughCardsException;
 import com.avengers.cardgame.exception.OwnListingException;
+import com.avengers.cardgame.fakes.InMemoryDeckRepository;
 import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.InMemoryMarketRepository;
 import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
@@ -18,7 +19,7 @@ import com.avengers.cardgame.dto.MarketItemView;
 import com.avengers.cardgame.model.MarketListing;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.TestUser;
-import com.avengers.cardgame.model.User;
+import com.avengers.cardgame.service.impl.DeckServiceImpl;
 import com.avengers.cardgame.service.impl.MarketServiceImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,6 +69,9 @@ class MarketServiceTest {
     /** Тестируемый сервис. */
     private MarketService marketService;
 
+    /** Сервис колод. */
+    private DeckService deckService;
+
     @BeforeEach
     void setUp() {
         userRepository = new InMemoryUserRepository();
@@ -76,7 +80,12 @@ class MarketServiceTest {
         heroRepository.save(COMMON_HERO);
         heroRepository.save(EPIC_HERO);
         marketRepository = new InMemoryMarketRepository(userRepository, userCardRepository);
-        marketService = new MarketServiceImpl(userRepository, marketRepository, heroRepository, gameConfig);
+        deckService = new DeckServiceImpl(
+                new InMemoryDeckRepository(userRepository, userCardRepository, marketRepository),
+                userCardRepository);
+        marketService = new MarketServiceImpl(userRepository, marketRepository, heroRepository,
+                userCardRepository, deckService,
+                gameConfig.marketCommission().percent(), gameConfig.rarityConfigs());
     }
 
     /**
@@ -169,6 +178,35 @@ class MarketServiceTest {
         Assertions.assertEquals(0, marketRepository.size());
     }
 
+    @Test
+    @DisplayName("Не выставляет карточку, стоящую в колоде")
+    void rejectsListingDeckCard() throws Exception {
+        registerUser(SELLER_ID, 0);
+        userCardRepository.addCard(SELLER_ID, COMMON_HERO.id());
+        deckService.setSlot(SELLER_ID, 1, COMMON_HERO.id());
+
+        Assertions.assertThrows(NotEnoughCardsException.class,
+                () -> marketService.createListing(SELLER_ID, COMMON_HERO.id(), 100));
+
+        Assertions.assertEquals(1, userCardRepository.countByUserId(SELLER_ID));
+        Assertions.assertEquals(0, marketRepository.size());
+    }
+
+    @Test
+    @DisplayName("Разрешает выставить лишнюю копию сверх колоды")
+    void listsExtraCopyAboveDeck() throws Exception {
+        registerUser(SELLER_ID, 0);
+        userCardRepository.addCard(SELLER_ID, COMMON_HERO.id());
+        userCardRepository.addCard(SELLER_ID, COMMON_HERO.id());
+        deckService.setSlot(SELLER_ID, 1, COMMON_HERO.id());
+
+        MarketListing listing = marketService.createListing(
+                SELLER_ID, COMMON_HERO.id(), 100);
+
+        Assertions.assertTrue(listing.id() > 0);
+        Assertions.assertEquals(1, userCardRepository.countByUserId(SELLER_ID));
+    }
+
     /**
      * Проверяет полный сценарий покупки с комиссией по умолчанию.
      */
@@ -198,8 +236,10 @@ class MarketServiceTest {
     @DisplayName("Считает сумму продавца по комиссии из конфигурации")
     void buysListingWithConfiguredCommission() throws Exception {
         GameConfig customConfig = new TestGameConfig().withCommission(10);
-        MarketService customService = new MarketServiceImpl(userRepository, marketRepository,
-                heroRepository, customConfig);
+        MarketService customService = new MarketServiceImpl(
+                userRepository, marketRepository, heroRepository, userCardRepository,
+                deckService, customConfig.marketCommission().percent(),
+                customConfig.rarityConfigs());
         registerUser(BUYER_ID, 150);
         registerUser(SELLER_ID, 0);
         MarketListing listing = saveListing(SELLER_ID, COMMON_HERO.id(), 100);
@@ -349,7 +389,7 @@ class MarketServiceTest {
      */
     @Test
     @DisplayName("Возвращает лот по идентификатору")
-    void returnsListingById() throws Exception {
+    void returnsListingById() {
         MarketListing listing = saveListing(SELLER_ID, COMMON_HERO.id(), 100);
 
         MarketItemView item = marketService.getListing(listing.id()).orElseThrow();

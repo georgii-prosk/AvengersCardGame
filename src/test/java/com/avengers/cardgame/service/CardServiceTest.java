@@ -5,8 +5,10 @@ import com.avengers.cardgame.config.TestGameConfig;
 import com.avengers.cardgame.exception.InsufficientShardsException;
 import com.avengers.cardgame.exception.NotEnoughCardsException;
 import com.avengers.cardgame.exception.UserNotFoundException;
-import com.avengers.cardgame.fakes.InMemoryHeroRepository;
 import com.avengers.cardgame.fakes.FakeHeroService;
+import com.avengers.cardgame.fakes.InMemoryDeckRepository;
+import com.avengers.cardgame.fakes.InMemoryHeroRepository;
+import com.avengers.cardgame.fakes.InMemoryMarketRepository;
 import com.avengers.cardgame.fakes.InMemoryUserCardRepository;
 import com.avengers.cardgame.fakes.InMemoryUserRepository;
 import com.avengers.cardgame.fakes.ScriptedRandom;
@@ -14,8 +16,8 @@ import com.avengers.cardgame.model.Hero;
 import com.avengers.cardgame.model.HeroRarity;
 import com.avengers.cardgame.model.PlayerName;
 import com.avengers.cardgame.model.TestUser;
-import com.avengers.cardgame.model.User;
 import com.avengers.cardgame.service.impl.CardServiceImpl;
+import com.avengers.cardgame.service.impl.DeckServiceImpl;
 import com.avengers.cardgame.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,6 +75,9 @@ class CardServiceTest {
     /** Сервис пользователей. */
     private UserService userService;
 
+    /** Сервис колод. */
+    private DeckService deckService;
+
     @BeforeEach
     void setUp() {
         userRepository = new InMemoryUserRepository();
@@ -82,6 +87,11 @@ class CardServiceTest {
         heroRepository.save(widow);
         heroRepository.save(commonHero);
         userService = new UserServiceImpl(userRepository);
+        InMemoryMarketRepository marketRepository =
+                new InMemoryMarketRepository(userRepository, userCardRepository);
+        deckService = new DeckServiceImpl(
+                new InMemoryDeckRepository(userRepository, userCardRepository, marketRepository),
+                userCardRepository);
     }
 
     /**
@@ -91,8 +101,9 @@ class CardServiceTest {
      * @return сервис карточек
      */
     private CardService dailyService(int... scripted) {
-        return new CardServiceImpl(userService, userCardRepository,
-                new FakeHeroService(List.of(ironMan, widow)), heroRepository, gameConfig,
+        return new CardServiceImpl(userService, userCardRepository, deckService,
+                new FakeHeroService(List.of(ironMan, widow)), heroRepository,
+                gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
                 new ScriptedRandom(scripted), clock);
     }
 
@@ -103,8 +114,9 @@ class CardServiceTest {
      * @return сервис карточек
      */
     private CardService economyService(List<Hero> heroes) {
-        return new CardServiceImpl(userService, userCardRepository,
-                new FakeHeroService(heroes), heroRepository, gameConfig,
+        return new CardServiceImpl(userService, userCardRepository, deckService,
+                new FakeHeroService(heroes), heroRepository,
+                gameConfig.dailyCooldown(), gameConfig.rarityConfigs(),
                 new ScriptedRandom(0), clock);
     }
 
@@ -242,6 +254,34 @@ class CardServiceTest {
 
         Assertions.assertEquals(1, userCardRepository.countByUserId(USER_ID));
         Assertions.assertEquals(5, userRepository.findByUserId(USER_ID).orElseThrow().shards());
+    }
+
+    @Test
+    @DisplayName("Не даёт разобрать карточку, стоящую в колоде")
+    void doesNotDisassembleDeckCard() throws Exception {
+        registerUser(5);
+        userCardRepository.addCard(USER_ID, ironMan.id());
+        deckService.setSlot(USER_ID, 1, ironMan.id());
+
+        Assertions.assertThrows(NotEnoughCardsException.class,
+                () -> economyService(List.of(ironMan)).disassemble(USER_ID, ironMan.id(), 1));
+
+        Assertions.assertEquals(1, userCardRepository.countByUserId(USER_ID));
+    }
+
+    @Test
+    @DisplayName("Разрешает разобрать лишнюю копию сверх колоды")
+    void disassemblesExtraCopyAboveDeck() throws Exception {
+        registerUser(5);
+        userCardRepository.addCard(USER_ID, ironMan.id());
+        userCardRepository.addCard(USER_ID, ironMan.id());
+        deckService.setSlot(USER_ID, 1, ironMan.id());
+
+        DisassembleResult result = economyService(List.of(ironMan))
+                .disassemble(USER_ID, ironMan.id(), 1);
+
+        Assertions.assertEquals(1, result.cardsDisassembled());
+        Assertions.assertEquals(1, userCardRepository.countByUserId(USER_ID));
     }
 
     @Test

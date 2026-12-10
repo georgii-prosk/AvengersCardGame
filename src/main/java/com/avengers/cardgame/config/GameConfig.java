@@ -17,6 +17,9 @@ import java.util.Objects;
  * @param shardsEmoji             эмодзи игровых кусочков
  * @param rarityConfigs     экономические параметры редкостей
  * @param marketCommission  комиссия рынка
+ * @param battle            настройки боёв, рейтинга и ботов
+ * @param promo             настройки промокодов
+ * @param dialogTtl         время жизни неактивной диалоговой сессии
  */
 public record GameConfig(
         Duration dailyCooldown,
@@ -25,8 +28,14 @@ public record GameConfig(
         @NotNull String currencyEmoji,
         @NotNull String shardsEmoji,
         @NotNull Map<HeroRarity, RarityConfig> rarityConfigs,
-        @NotNull MarketCommission marketCommission
+        @NotNull MarketCommission marketCommission,
+        @NotNull BattleConfig battle,
+        @NotNull PromoConfig promo,
+        Duration dialogTtl
 ) {
+
+    /** Время жизни диалоговой сессии по умолчанию (30 минут). */
+    private static final Duration DEFAULT_DIALOG_TTL = Duration.ofMinutes(30);
 
     /**
      * Создаёт конфигурацию с валидацией инвариантов.
@@ -38,6 +47,9 @@ public record GameConfig(
      * @param shardsEmoji             эмодзи кусочков
      * @param rarityConfigs           экономические параметры редкостей
      * @param marketCommission        комиссия рынка
+     * @param battle                  настройки боёв, рейтинга и ботов
+     * @param promo                   настройки промокодов
+     * @param dialogTtl               время жизни неактивной диалоговой сессии
      * @throws IllegalArgumentException если длительности отрицательные или нулевые,
      *                                  название или эмодзи пустые, не заданы параметры
      *                                  какой-либо редкости
@@ -68,6 +80,36 @@ public record GameConfig(
             }
         }
         Objects.requireNonNull(marketCommission, "Market commission must not be null");
+        Objects.requireNonNull(battle, "Battle config must not be null");
+        Objects.requireNonNull(promo, "Promo config must not be null");
+        if (dialogTtl == null || dialogTtl.isNegative() || dialogTtl.isZero()) {
+            throw new IllegalArgumentException("Dialog TTL must be positive");
+        }
+    }
+
+    /**
+     * Создаёт конфигурацию с настройками боёв и промокодов по умолчанию.
+     *
+     * @param dailyCooldown           время ожидания между /daily
+     * @param notificationInterval    интервал планировщика
+     * @param currencyName            название валюты
+     * @param currencyEmoji           эмодзи валюты
+     * @param shardsEmoji             эмодзи кусочков
+     * @param rarityConfigs           экономические параметры редкостей
+     * @param marketCommission        комиссия рынка
+     */
+    public GameConfig(
+            Duration dailyCooldown,
+            Duration notificationInterval,
+            @NotNull String currencyName,
+            @NotNull String currencyEmoji,
+            @NotNull String shardsEmoji,
+            @NotNull Map<HeroRarity, RarityConfig> rarityConfigs,
+            @NotNull MarketCommission marketCommission
+    ) {
+        this(dailyCooldown, notificationInterval, currencyName, currencyEmoji, shardsEmoji,
+                rarityConfigs, marketCommission, BattleConfig.defaults(), PromoConfig.defaults(),
+                DEFAULT_DIALOG_TTL);
     }
 
     /**
@@ -83,37 +125,5 @@ public record GameConfig(
             throw new IllegalStateException("Missing rarity config for " + rarity);
         }
         return config;
-    }
-
-    /**
-     * Экономические параметры редкости.
-     *
-     * @param shardsYield количество кусочков, получаемых за разбор одной карточки
-     * @param craftCost   количество кусочков, необходимое для крафта одной карточки
-     * @param minPrice    минимально допустимая цена лота
-     * @param maxPrice    максимально допустимая цена лота
-     */
-    public record RarityConfig(int shardsYield, int craftCost, int minPrice, int maxPrice) {
-
-        /**
-         * Проверяет корректность параметров редкости.
-         *
-         * @throws IllegalArgumentException если количество кусочков или цены неположительные,
-         *                                  либо максимальная цена меньше минимальной
-         */
-        public RarityConfig {
-            if (shardsYield <= 0) {
-                throw new IllegalArgumentException("Shards yield must be positive");
-            }
-            if (craftCost <= 0) {
-                throw new IllegalArgumentException("Craft cost must be positive");
-            }
-            if (minPrice <= 0) {
-                throw new IllegalArgumentException("Minimum price must be positive");
-            }
-            if (maxPrice < minPrice) {
-                throw new IllegalArgumentException("Maximum price must not be less than minimum price");
-            }
-        }
     }
 }

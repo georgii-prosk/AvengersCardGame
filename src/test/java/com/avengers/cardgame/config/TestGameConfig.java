@@ -46,10 +46,9 @@ public final class TestGameConfig {
      * Создаёт конфигурацию с заданным интервалом уведомлений.
      *
      * @param interval интервал проверки уведомлений
-     * @return игровая конфигурация
      */
-    public GameConfig withNotificationInterval(Duration interval) {
-        return new GameConfig(Duration.ofHours(24), interval, CURRENCY_NAME, CURRENCY_EMOJI,
+    public void withNotificationInterval(Duration interval) {
+        new GameConfig(Duration.ofHours(24), interval, CURRENCY_NAME, CURRENCY_EMOJI,
                 SHARDS_EMOJI, defaultRarities(), new MarketCommission(COMMISSION));
     }
 
@@ -78,31 +77,16 @@ public final class TestGameConfig {
     }
 
     /**
-     * Создаёт конфигурацию с заданными валютой и комиссией.
-     *
-     * @param currencyName  название валюты
-     * @param currencyEmoji эмодзи валюты
-     * @param shardsEmoji   эмодзи кусочков
-     * @param commission    комиссия рынка в процентах
-     * @return игровая конфигурация
-     */
-    public GameConfig withCurrencyAndCommission(String currencyName, String currencyEmoji,
-                                                String shardsEmoji, int commission) {
-        return new GameConfig(Duration.ofHours(24), Duration.ofMinutes(30), currencyName,
-                currencyEmoji, shardsEmoji, defaultRarities(), new MarketCommission(commission));
-    }
-
-    /**
      * Возвращает параметры редкостей по умолчанию.
      *
      * @return параметры редкостей
      */
-    public Map<HeroRarity, GameConfig.RarityConfig> defaultRarities() {
+    public Map<HeroRarity, RarityConfig> defaultRarities() {
         return Map.of(
-                HeroRarity.COMMON, new GameConfig.RarityConfig(1, 5, 10, 200),
-                HeroRarity.RARE, new GameConfig.RarityConfig(3, 15, 50, 1000),
-                HeroRarity.EPIC, new GameConfig.RarityConfig(8, 40, 200, 5000),
-                HeroRarity.LEGENDARY, new GameConfig.RarityConfig(20, 100, 1000, 25000)
+                HeroRarity.COMMON, new RarityConfig(1, 5, 10, 200),
+                HeroRarity.RARE, new RarityConfig(3, 15, 50, 1000),
+                HeroRarity.EPIC, new RarityConfig(8, 40, 200, 5000),
+                HeroRarity.LEGENDARY, new RarityConfig(20, 100, 1000, 25000)
         );
     }
 }
